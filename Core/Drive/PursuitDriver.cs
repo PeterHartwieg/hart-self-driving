@@ -216,6 +216,14 @@ namespace DrivenRides.Core.Drive
 
         private int[]? onward;
 
+        public DriveTime ClearTime(IReadOnlyList<SkippedStretch>? skips = null)
+        {
+            var limits = new DriveTime.Builder(Length - frontAhead, top);
+            for (var k = 0; k < cornerSpeeds.Length; k++) limits.Limit(line.Along(k), line.Along(k) + 1f, cornerSpeeds[k]);
+            foreach (var (from, to, speed) in slow) limits.Limit(from, to, speed);
+            return limits.Build(CarModel.Accel, Decel, skips);
+        }
+
         public const float FollowReaction = TrafficMargins.FollowReaction;
         public const float FollowBrake = TrafficMargins.FollowBrake;
         public const float LeaderBrake = TrafficMargins.LeaderBrake;

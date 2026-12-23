@@ -156,6 +156,17 @@ namespace DrivenRides
 
         public float LeftMetres => driver == null ? 0f : Mathf.Max(0f, driver.Length - driver.Along - Car.FrontAhead);
 
+        private DriveTime? clearTime;
+        public DriveTime ClearTime => clearTime ??= driver.ClearTime(DriveTime.Skips(PathPoints(), k => line.AlongOf[k], k => Bridges.Skips(path[k])));
+
+        private List<Vec3> PathPoints()
+        {
+            var all = GleyGraph.Waypoints!;
+            var points = new List<Vec3>(path.Count);
+            foreach (var i in path) points.Add(GleyGraph.ToVec(all[i].position));
+            return points;
+        }
+
         private void Restart(DrivePlan plan)
         {
             gley.LeaveAll();
@@ -183,10 +194,8 @@ namespace DrivenRides
             this.arcs.Clear();
             slowStretches.Clear();
             this.arcs.AddRange(arcs);
-            var all = GleyGraph.Waypoints!;
-            var points = new List<Vec3>(path.Count);
-            foreach (var i in path) points.Add(GleyGraph.ToVec(all[i].position));
-            line = DriveLine.Build(points, arcs, Fillets).Shifted(Shifts);
+            clearTime = null;
+            line = DriveLine.Build(PathPoints(), arcs, Fillets).Shifted(Shifts);
             driver = new PursuitDriver(line, car.Wheelbase, car.FrontAhead, topMs, TrackWidth);
             foreach (var (position, kmh) in slow)
             {

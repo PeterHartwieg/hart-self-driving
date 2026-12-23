@@ -156,6 +156,7 @@ namespace DrivenRides
             while (Time.unscaledTime < until) yield return null;
             Ride.LastEnd = "";
             Ride.LastTally = default;
+            Ride.LastEstimate = default;
             var started = Time.unscaledTime;
             if (shortcutKey == null) InstanceBehavior<TaxiSystem>.Instance.TravelTo(target);
             else
@@ -225,6 +226,8 @@ namespace DrivenRides
             result["contactsCaused"] = tally.Caused;
             result["redRuns"] = tally.RedRuns;
             result["stalls"] = tally.Stalls;
+            result["estimatedSeconds"] = Math.Round(Ride.LastEstimate.Estimated, 1);
+            result["drivenSeconds"] = Math.Round(Ride.LastEstimate.Driven, 1);
             result["arrivedMetres"] = Math.Round(Vector3.Distance(player.position, target.GetNavMeshTargetPosition()), 1);
             if (ownCar != null)
             {

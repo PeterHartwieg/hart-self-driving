@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using DrivenRides.Core.Ride;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -16,9 +17,10 @@ namespace DrivenRides
 
         private const float Left = 12f, Top = 324f, Width = 345f;
         private const float HeaderHeight = 34f, Pad = 18f, BodyTop = 12f, RowGap = 12f, BodyBottom = 14f;
+        private const float ArrivalRow = 20f, ArrivalGap = 8f;
         private const float ClockRow = 20f, ClockLabelWidth = 84f, ClockGap = 10f, SliderWidth = 132f;
         private const float ButtonHeight = 34f, SpeedWidth = 46f, SpeedGap = 4f, SkipPadding = 22f;
-        private const float Height = HeaderHeight + BodyTop + ClockRow + RowGap + ButtonHeight + BodyBottom;
+        private const float Height = HeaderHeight + BodyTop + ArrivalRow + ArrivalGap + ClockRow + RowGap + ButtonHeight + BodyBottom;
         private const float Corner = 4f, ButtonCorner = 3f, TrackHeight = 6f, HandleSize = 16f;
         private const float ShadowBlur = 10f, ShadowDrop = 2f, ShadowAlpha = 0.35f;
         private static readonly Color Body = new Color32(48, 57, 64, 235);
@@ -31,12 +33,19 @@ namespace DrivenRides
         private GameObject? root;
         private readonly List<Texture2D> textures = new List<Texture2D>();
         private TextMeshProUGUI? header;
+        private TextMeshProUGUI? minutesLabel;
+        private TextMeshProUGUI? arrivalLabel;
         private TextMeshProUGUI? clockLabel;
         private Slider? slider;
         private readonly PanelButton?[] speedButtons = new PanelButton?[3];
         private PanelButton? skip;
         private int shownSpeed = -1;
         private string shownLeft = "";
+        private int shownMinutes = Unknown;
+        private int shownArrival = Unknown;
+        private const int Unknown = -1;
+        private SteadyNumber minutes = NewMinutes(), arrivalMinute = NewArrival();
+        private Ride? shownRide;
         private int shownClock = -1;
         private bool clockDragged;
         private bool buildFailed;
@@ -64,6 +73,7 @@ namespace DrivenRides
         private void Hide()
         {
             if (clockDragged) { Options.FlushClock(); clockDragged = false; }
+            shownRide = null;
             root!.SetActive(false);
         }
 
@@ -75,6 +85,7 @@ namespace DrivenRides
                 shownLeft = left;
                 header!.text = ride.PanelStatus != null ? Loc.Text(ride.PanelStatus) : Loc.Format("drivenrides:panel_left", ("km", left));
             }
+            ShowArrival(ride);
             if (!clockDragged && slider != null && Mathf.RoundToInt(slider.value) != Options.ClockPercent)
                 slider.SetValueWithoutNotify(Options.ClockPercent);
             if (Options.ClockPercent != shownClock) ShowClock(Options.ClockPercent);
@@ -90,6 +101,33 @@ namespace DrivenRides
             }
         }
 
+        private static SteadyNumber NewMinutes() => new SteadyNumber(1, 0.7);
+        private static SteadyNumber NewArrival() => new SteadyNumber(5, 3);
+
+        private void ShowArrival(Ride ride)
+        {
+            if (!ReferenceEquals(ride, shownRide))
+            {
+                shownRide = ride;
+                minutes = NewMinutes();
+                arrivalMinute = NewArrival();
+            }
+            var known = ride.ArrivalKnown;
+            var left = known ? (int)minutes.Show(ride.PanelMinutesLeft) : Unknown;
+            var clock = known ? (int)arrivalMinute.Show(ride.PanelArrivalMinute) : Unknown;
+            if (left != shownMinutes)
+            {
+                shownMinutes = left;
+                minutesLabel!.text = !known ? "" : left < 1 ? Loc.Text("drivenrides:panel_under_minute")
+                    : Loc.Format("drivenrides:panel_minutes", ("minutes", left.ToString(CultureInfo.CurrentCulture)));
+            }
+            if (clock != shownArrival)
+            {
+                shownArrival = clock;
+                arrivalLabel!.text = known ? Loc.Format("drivenrides:panel_arrival", ("time", Ride.ClockText(clock))) : "";
+            }
+        }
+
         private void ShowClock(int percent)
         {
             shownClock = percent;
@@ -100,6 +138,7 @@ namespace DrivenRides
         private void Relabel()
         {
             shownLeft = "";
+            shownMinutes = shownArrival = Unknown - 1;
             shownClock = -1;
             for (var i = 0; i < speedButtons.Length; i++) speedButtons[i]?.SetText(Loc.Text($"drivenrides:panel_speed_{i + 1}"));
             if (skip != null)
@@ -171,8 +210,16 @@ namespace DrivenRides
                 headerImage.raycastTarget = false;
                 header = Label(headerImage.transform, "Text", bold ?? regular, bold != null ? FontStyles.UpperCase : FontStyles.UpperCase | FontStyles.Bold, 15f, HeaderText);
                 Place(header.rectTransform, Pad, 0f, Width - 2f * Pad, HeaderHeight);
+                minutesLabel = Label(headerImage.transform, "Minutes", bold ?? regular, header.fontStyle, 15f, HeaderText);
+                minutesLabel.alignment = TextAlignmentOptions.MidlineRight;
+                Place(minutesLabel.rectTransform, Pad, 0f, Width - 2f * Pad, HeaderHeight);
 
-                var rowTop = HeaderHeight + BodyTop;
+                var arrivalTop = HeaderHeight + BodyTop;
+                arrivalLabel = Label(root.transform, "Arrival", regular, FontStyles.Normal, 14f, ClockText);
+                arrivalLabel.fontWeight = FontWeight.Medium;
+                Place(arrivalLabel.rectTransform, Pad, arrivalTop, Width - 2f * Pad, ArrivalRow);
+
+                var rowTop = arrivalTop + ArrivalRow + ArrivalGap;
                 clockLabel = Label(root.transform, "Clock", regular, FontStyles.Normal, 14f, ClockText);
                 clockLabel.fontWeight = FontWeight.Medium;
                 Place(clockLabel.rectTransform, Pad, rowTop, ClockLabelWidth, ClockRow);

@@ -1,5 +1,10 @@
 # HART. Self Driving changelog
 
+## Unreleased
+
+- The ride panel shows about how many minutes are left and the game time you arrive at. The minutes follow the ride
+  speed and the arrival time follows the clock slider. **Pending in game.**
+
 ## 0.4.2 — 1 November 2026
 
 - A blue line on the road shows the route your car will drive, during taxi, taxi-stand, private-driver and own-car rides. It shortens as you go.

@@ -1,3 +1,26 @@
+## Arrival time on the ride panel, 23 December 2026
+
+**In-game acceptance pending.** The header's right side shows the minutes left ("3 min", "Under 1 min") and a new row
+above the clock shows "Arrive about 14:35". Checked so far: Core tests, and the scripts compile against the installed
+game's DLLs. No Unity build, no rig run.
+
+The clear-road time agrees with the simulated driver within 10 % on 36 recorded routes. The starting traffic factor
+of 2 rests on one recorded trip (638 m in 118.3 s, roughly twice the clear-road time for that distance), so check it
+first.
+
+1. **Accuracy.** At least five `ride kind=taxi min=800 max=1500` runs and two `kind=own` runs at 1x. Each results line
+   has `estimatedSeconds` (at departure) and `drivenSeconds`; the log has one `Arrival estimate:` line per ride.
+   If the ratio is consistently off, change `ArrivalEstimate.TypicalPace`.
+2. **Clock.** Note "Arrive about" halfway through a ride and compare it with the game clock on arrival, at 33% and
+   100%. Dragging the slider moves the arrival time at once; at 0% it stays near the present time.
+3. **Speed.** 2x and 3x cut the minutes left at once and leave the arrival time about where it was.
+4. **Look.** Header texts don't touch at a distance over 10 km; the card's extra row doesn't cover other HUD parts;
+   12-hour and 24-hour clock settings both read right. The numbers don't flicker while driving.
+5. **Interruptions.** A long red raises the estimate gradually; pausing doesn't change it. A reroute updates it.
+   Pulling out and parking show no times. The next ride starts with a fresh estimate.
+6. **Bridge.** A ride to the Hamptons: the arrival time before the skip includes the skip's time charge.
+7. **Fallback rides.** With "Real car physics" off, the same two texts appear and behave the same.
+
 ## Route line candidate, 23 October 2026
 
 **In-game acceptance pending.** This branch adds the default-on “Show the planned route on the road” option.

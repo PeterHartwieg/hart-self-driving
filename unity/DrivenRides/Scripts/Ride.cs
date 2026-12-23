@@ -545,6 +545,7 @@ namespace DrivenRides
             }
             ApplyScale(phase == Phase.Driving);
             PanelLeftMetres = LeftMetres;
+            UpdateArrival();
         }
 
         private void ReleaseNwh(string reason, bool swap)
@@ -665,6 +666,7 @@ namespace DrivenRides
             }
             ApplyScale(phase == Phase.Driving || phase == Phase.Stopping);
             PanelLeftMetres = LeftMetres;
+            UpdateArrival();
         }
 
         private static readonly MethodInfo? NewActionMethod = AccessTools.Method(typeof(DrivingAI), "NewDriveActionArrived");
@@ -789,6 +791,7 @@ namespace DrivenRides
         {
             if (outcome != Outcome.None) return;
             RouteLineView.HideActive();
+            RecordArrival();
             outcome = result;
             outcomeReason = reason;
             LastEnd = $"{result}: {reason}";
