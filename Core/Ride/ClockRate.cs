@@ -7,11 +7,13 @@ namespace DrivenRides.Core.Ride
         public const double MemoryMinutes = 10, StartMinutes = 1, HoldMinutes = 2;
         public const double JumpFactor = 4, JumpMinutes = 1;
 
-        private double moved = StartMinutes, expected = StartMinutes;
+        private double moved, expected;
         private double stillExpected, stillAsked;
         private bool held;
 
-        public double Factor => moved / expected;
+        public double Factor => expected > 0 ? moved / expected : AskedFactor;
+
+        private double AskedFactor => stillAsked > 0 ? stillAsked / stillExpected : 1;
 
         public double Share(double rideShare) => Factor * rideShare;
 
@@ -37,6 +39,11 @@ namespace DrivenRides.Core.Ride
 
         private void Learn(double due, double minutes)
         {
+            if (!(expected > 0))
+            {
+                moved = StartMinutes * AskedFactor;
+                expected = StartMinutes;
+            }
             var keep = Math.Exp(-due / MemoryMinutes);
             expected = expected * keep + due;
             moved = moved * keep + minutes;

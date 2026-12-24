@@ -97,6 +97,32 @@ public sealed class ClockRateTests
         Assert.InRange(clock.Share, 0.33, 0.34);
     }
 
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(true, 0.33)]
+    [InlineData(false, 1)]
+    public void ADepartureRightAfterLoadingUsesTheRateTheClockAsksFor(bool stopped, double slider)
+    {
+        var clock = new Clock { CityFactor = 1 / 3.0, Coordinated = true, Stopped = stopped, Slider = slider };
+        for (var k = 0; k < 150; k++)
+        {
+            clock.Run(Frame);
+            Assert.InRange(clock.Share, 0.33, 0.34);
+            Assert.InRange(clock.Arrival(170) - clock.Minute, 56, 57.5);
+        }
+        clock.Stopped = false;
+        clock.Run(5);
+        Assert.InRange(clock.Share, 0.33, 0.34);
+    }
+
+    [Fact]
+    public void AFirstWholeMinuteStepDoesNotSetTheRateAlone()
+    {
+        var rate = new ClockRate();
+        rate.Tick(Frame, 1, Frame, 1);
+        Assert.InRange(rate.Factor, 1, 2);
+    }
+
     [Fact]
     public void AClockThatMovesInStepsIsAveraged()
     {
