@@ -132,7 +132,7 @@ public sealed class ArrivalTests
         for (var t = 0; t <= 200; t++) jammed.Update(plan, t == 0 ? 0 : 3, 300 - t);
         var fresh = new ArrivalEstimate();
         fresh.Update(plan, 0, 300);
-        Assert.Equal(600, fresh.SecondsLeft, 6);
+        Assert.Equal(300 * ArrivalEstimate.TypicalPace, fresh.SecondsLeft, 6);
         Assert.InRange(clearRide.SecondsLeft, 100, 150);
         Assert.InRange(jammed.SecondsLeft, 240, 300);
         Assert.Equal(200, clearRide.SecondsSpent, 6);

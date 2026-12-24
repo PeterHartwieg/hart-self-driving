@@ -316,11 +316,7 @@ namespace DrivenRides
             return -1;
         }
 
-        private static double NowMinutes()
-        {
-            var game = SaveGameManager.Current;
-            return game == null ? 0 : game.Day * 1440.0 + game.Hour * 60.0 + game.Minute;
-        }
+        private static double NowMinutes() => GameClock.Now;
 
         private static bool TimeMachineRunning => InstanceBehavior<UIs>.Instance.timeMachine.isRunning;
 
@@ -499,6 +495,7 @@ namespace DrivenRides
             drive.WayOn.Replan = NwhBlocked;
             drive.WayOn.LookAhead = NwhLookAhead;
             drive.WayOn.Take = NwhTake;
+            drive.HoldRedSeconds = testHoldRed;
             drive.Begin(n.Car, nwhPlan, n.Spec, nwhPlan.TopKmh > 0 ? nwhPlan.TopKmh : TopSpeed);
             nwhDrive = drive;
             departed = true;

@@ -4,7 +4,7 @@ namespace DrivenRides.Core.Ride
 {
     public sealed class ArrivalEstimate
     {
-        public const double TypicalPace = 2;
+        public const double TypicalPace = 1.9;
         public const double MinPace = 0.8, MaxPace = 4;
         public const double TypicalSeconds = 60, TypicalShare = 0.5;
 
@@ -29,8 +29,8 @@ namespace DrivenRides.Core.Ride
             clearLeft = clearSecondsLeft;
         }
 
-        public static double GameMinutes(double driveSeconds, double skippedMetres, double minutesPerSecond, double clockFactor) =>
-            minutesPerSecond * (driveSeconds * clockFactor + skippedMetres * SkippedMinutesPerMetre);
+        public static double GameMinutes(double driveSeconds, double skippedMetres, double minutesPerSecond, double clockShare) =>
+            minutesPerSecond * (driveSeconds * clockShare + skippedMetres * SkippedMinutesPerMetre);
 
         public const double SkippedMinutesPerMetre = 0.04;
     }

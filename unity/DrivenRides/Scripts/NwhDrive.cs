@@ -68,6 +68,9 @@ namespace DrivenRides
         public bool Arrived { get; private set; }
         public string EndReason { get; private set; } = "";
         public bool WaitingNow { get; private set; }
+        internal float HoldRedSeconds;
+        private int heldRed = -1;
+        private float heldRedUntil;
         public float Along => driver.Along;
         internal Polyline PlannedLine => line.Line;
         public bool Recording;
@@ -364,6 +367,8 @@ namespace DrivenRides
             if (o.Throttle > 0.05f && transmission.Gear <= 0) transmission.ShiftInto(1);
             WaitingNow = o.Holding && speed < 0.5f;
 
+            HoldRedStep(front);
+
             if (Recording) TraceStep(o, speed, steerInput, transmission.Gear, gap);
 
             Tally(speed, o.Along + Car.Wheelbase);
@@ -408,6 +413,22 @@ namespace DrivenRides
             return all.ToString();
         }
 
+        private void HoldRedStep(float front)
+        {
+            if (heldRed >= 0)
+            {
+                if (Time.time < heldRedUntil) return;
+                heldRed = -1;
+                Log.Trace("NWH drive: test hold over, the light decides again.");
+                return;
+            }
+            if (HoldRedSeconds <= 0f || !WaitingNow || !decision.StopIsRed || !(decision.StopAlong - front < 5f)) return;
+            heldRed = path[decision.StopPosition];
+            heldRedUntil = Time.time + HoldRedSeconds;
+            Log.Trace($"NWH drive: test hold, red at waypoint {heldRed} kept for {HoldRedSeconds:0} s.");
+            HoldRedSeconds = 0f;
+        }
+
         private void Marks(float front)
         {
             marks.Clear();
@@ -424,7 +445,7 @@ namespace DrivenRides
                 var (junction, road) = gley.JunctionOf(path[k]);
                 var m = new PathMark
                 {
-                    Position = k, Waypoint = path[k], Along = along, Stop = w.stop && Options.TrafficLights, GiveWay = w.giveWay, Enter = w.enter, Exit = w.exit,
+                    Position = k, Waypoint = path[k], Along = along, Stop = (w.stop || path[k] == heldRed) && Options.TrafficLights, GiveWay = w.giveWay, Enter = w.enter, Exit = w.exit,
                     Junction = junction, Road = road,
                 };
                 if (traffic.Rules.ShouldAsk(m, front)) m.Free = GleyTraffic.CanChange(path[k]);

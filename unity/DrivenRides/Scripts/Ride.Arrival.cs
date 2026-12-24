@@ -15,13 +15,30 @@ namespace DrivenRides
         private double firstEstimate = -1;
         private double skippedMetresLeft;
         private bool arrivalFailed;
+        private double clockShare;
+
+        private const double TestMetresPerSecond = 8;
+        private const double LoggedWaitSeconds = 5;
+        private float testHoldRed;
+        private double testPanelMetres;
+        private (double At, double Along, double Left, double Minute)? wait;
 
         public static (double Estimated, double Driven) LastEstimate { get; set; }
+        public static (int Percent, double Share, double MinutesPerSecond) LastClock { get; set; }
+        public static (double Seconds, double Metres, double LeftBefore, double LeftAfter, double ArrivalBefore, double ArrivalAfter) LongestWait { get; set; }
+
+        public void SetTestPanel(float holdRedSeconds, double panelKm)
+        {
+            testHoldRed = Mathf.Max(0f, holdRedSeconds);
+            testPanelMetres = Math.Max(0, panelKm * 1000);
+        }
+
+        public double PanelMetres => testPanelMetres > 0 ? testPanelMetres : PanelLeftMetres;
 
         public bool ArrivalKnown => firstEstimate >= 0 && !arrivalFailed && PanelStatus == null;
-        public double PanelMinutesLeft => arrival.SecondsLeft / Math.Max(1f, rideSpeed) / 60.0;
+        public double PanelMinutesLeft => (testPanelMetres > 0 ? testPanelMetres / TestMetresPerSecond : arrival.SecondsLeft) / Math.Max(1f, rideSpeed) / 60.0;
         public double PanelArrivalMinute => NowMinutes() +
-            ArrivalEstimate.GameMinutes(arrival.SecondsLeft, skippedMetresLeft, PlayerPrefSettings.GameSpeed, Options.ClockFactor);
+            ArrivalEstimate.GameMinutes(arrival.SecondsLeft, skippedMetresLeft, PlayerPrefSettings.GameSpeed, clockShare);
 
         public static string ClockText(double minute)
         {
@@ -38,13 +55,48 @@ namespace DrivenRides
                 var along = nwh != null ? nwhDrive!.Along : progress!.AlongMetres;
                 arrival.Update(clear, Time.deltaTime, clear.SecondsLeft(along));
                 skippedMetresLeft = clear.SkippedMetresLeft(along);
-                if (firstEstimate < 0) firstEstimate = arrival.SecondsLeft;
+                clockShare = GameClock.Share;
+                if (firstEstimate < 0)
+                {
+                    firstEstimate = arrival.SecondsLeft;
+                    LogClock("at departure");
+                }
+                TrackWait(along);
             }
             catch (Exception ex)
             {
                 arrivalFailed = true;
                 Log.Error("Arrival estimate, off for this ride: " + ex);
             }
+        }
+
+        private void TrackWait(double along)
+        {
+            var standing = IsWaitingStill();
+            if (standing && wait == null)
+            {
+                wait = (arrival.SecondsSpent, along, arrival.SecondsLeft, PanelArrivalMinute);
+                Log.Trace($"Arrival wait: standing at {along:0} m, {arrival.SecondsLeft:0} s left, arrival {ClockText(PanelArrivalMinute)}.");
+            }
+            else if (!standing && wait is var (at, from, left, minute))
+            {
+                wait = null;
+                var seconds = arrival.SecondsSpent - at;
+                if (seconds < LoggedWaitSeconds) return;
+                Log.Trace($"Arrival wait: stood {seconds:0} s, moved {along - from:0.0} m, left {left:0} to {arrival.SecondsLeft:0} s, arrival {ClockText(minute)} to {ClockText(PanelArrivalMinute)}.");
+                if (seconds > LongestWait.Seconds)
+                    LongestWait = (seconds, along - from, left, arrival.SecondsLeft, minute, PanelArrivalMinute);
+            }
+        }
+
+        private bool IsWaitingStill() => nwh != null
+            ? nwhDrive!.WaitingNow
+            : car.rb != null && car.rb.velocity.magnitude < 0.5f && IsWaiting();
+
+        private void LogClock(string when)
+        {
+            LastClock = (Options.ClockPercent, clockShare, PlayerPrefSettings.GameSpeed);
+            Log.Trace($"Arrival clock {when}: slider {Options.ClockPercent}%, clock running at {clockShare * 100:0.0}% of {PlayerPrefSettings.GameSpeed:0.##} game minutes a second.");
         }
 
         private DriveTime GleyClearTime()
@@ -65,6 +117,7 @@ namespace DrivenRides
         {
             if (firstEstimate < 0) return;
             LastEstimate = (firstEstimate, arrival.SecondsSpent);
+            LogClock("at the end");
             Log.Trace($"Arrival estimate: {firstEstimate:0} s of driving at departure, {arrival.SecondsSpent:0} s driven, {arrival.SecondsLeft:0} s left at the end.");
         }
     }

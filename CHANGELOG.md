@@ -4,6 +4,10 @@
 
 - The ride panel shows about how many minutes are left and the game time you arrive at. The minutes follow the ride
   speed and the arrival time follows the clock slider. **Pending in game.**
+- The arrival time uses the rate the game clock really runs at during the ride, so it stays right when another mod
+  slows the clock. With Persistent City's one-third clock and the slider at 100% it was 73 game minutes late in the
+  rig. **Pending in game.**
+- The first estimate assumes a little less traffic delay (1.9 times the clear road instead of 2), from 17 measured rides.
 
 ## 0.4.2 — 1 November 2026
 

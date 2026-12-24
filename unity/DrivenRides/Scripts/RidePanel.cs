@@ -79,7 +79,7 @@ namespace DrivenRides
 
         private void Refresh(Ride ride)
         {
-            var left = ride.PanelStatus ?? (ride.PanelLeftMetres / 1000.0).ToString("0.0", CultureInfo.CurrentCulture);
+            var left = ride.PanelStatus ?? (ride.PanelMetres / 1000.0).ToString("0.0", CultureInfo.CurrentCulture);
             if (left != shownLeft)
             {
                 shownLeft = left;
@@ -115,6 +115,7 @@ namespace DrivenRides
             var known = ride.ArrivalKnown;
             var left = known ? (int)minutes.Show(ride.PanelMinutesLeft) : Unknown;
             var clock = known ? (int)arrivalMinute.Show(ride.PanelArrivalMinute) : Unknown;
+            var changed = left != shownMinutes || clock != shownArrival;
             if (left != shownMinutes)
             {
                 shownMinutes = left;
@@ -126,6 +127,8 @@ namespace DrivenRides
                 shownArrival = clock;
                 arrivalLabel!.text = known ? Loc.Format("drivenrides:panel_arrival", ("time", Ride.ClockText(clock))) : "";
             }
+            if (changed && TestMode.On)
+                Log.Trace($"Panel: '{header!.text}' | '{minutesLabel!.text}' | '{arrivalLabel!.text}', clock {Ride.ClockText(GameClock.Now)}, header gap {Width - 2f * Pad - header.preferredWidth - minutesLabel.preferredWidth:0}.");
         }
 
         private void ShowClock(int percent)

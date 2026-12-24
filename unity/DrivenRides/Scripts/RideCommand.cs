@@ -157,6 +157,8 @@ namespace DrivenRides
             Ride.LastEnd = "";
             Ride.LastTally = default;
             Ride.LastEstimate = default;
+            Ride.LastClock = default;
+            Ride.LongestWait = default;
             var started = Time.unscaledTime;
             if (shortcutKey == null) InstanceBehavior<TaxiSystem>.Instance.TravelTo(target);
             else
@@ -177,6 +179,7 @@ namespace DrivenRides
                 Ride.Active.SetTestSpeed(Mathf.Clamp(speed, 1f, 3f));
             if (!TaxiSystem.IsTraveling && Ride.Active == null) { result["refused"] = "TravelTo started no ride (fare refused, or the map closed)"; yield break; }
             float After(string name) => args.TryGetValue(name, out var v) && float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var f) ? f : -1f;
+            if (Ride.Active != null) Ride.Active.SetTestPanel(After("holdred"), After("panelkm"));
             var skipAt = After("skip");
             var exitAt = After("exit");
             var cancelAt = After("cancel");
@@ -228,6 +231,21 @@ namespace DrivenRides
             result["stalls"] = tally.Stalls;
             result["estimatedSeconds"] = Math.Round(Ride.LastEstimate.Estimated, 1);
             result["drivenSeconds"] = Math.Round(Ride.LastEstimate.Driven, 1);
+            var clock = Ride.LastClock;
+            result["clockPercent"] = clock.Percent;
+            result["clockShare"] = Math.Round(clock.Share, 3);
+            result["minutesPerSecond"] = Math.Round(clock.MinutesPerSecond, 3);
+            var wait = Ride.LongestWait;
+            if (wait.Seconds > 0)
+                result["longestWait"] = new JObject
+                {
+                    ["seconds"] = Math.Round(wait.Seconds, 1),
+                    ["movedMetres"] = Math.Round(wait.Metres, 2),
+                    ["leftBefore"] = Math.Round(wait.LeftBefore, 1),
+                    ["leftAfter"] = Math.Round(wait.LeftAfter, 1),
+                    ["arrivalBefore"] = Ride.ClockText(wait.ArrivalBefore),
+                    ["arrivalAfter"] = Ride.ClockText(wait.ArrivalAfter),
+                };
             result["arrivedMetres"] = Math.Round(Vector3.Distance(player.position, target.GetNavMeshTargetPosition()), 1);
             if (ownCar != null)
             {
