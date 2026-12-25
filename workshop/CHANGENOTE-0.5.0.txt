@@ -1,0 +1,9 @@
+0.5.0 — braking measured for each car
+
+- The driver now measures how hard the car brakes while it drives and presses the pedal to match. Before, it assumed the same brakes for every car.
+- This is meant to help cars with weak brakes, such as the Mersai Di Dash and the UMC Desert, stop at the line and slow down for bends in time.
+- Cars with ordinary or strong brakes should drive as before.
+
+Not yet tested in game: the change is checked against recorded drives and in simulated stops only. In-game testing follows after 29 December 2026. If a car brakes oddly, please report it with the car's name.
+
+Restart the game after updating. No save migration is needed.

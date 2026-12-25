@@ -1,10 +1,12 @@
 # HART. Self Driving changelog
 
-## Unreleased
+## 0.5.0 — 25 December 2026
 
-- Cars with weak brakes stop at the line and slow down for bends in time. The driver now measures how hard the car
+- Cars with weak brakes should stop at the line and slow down for bends in time. The driver now measures how hard the car
   brakes while it drives and presses the pedal to match; before, it assumed the same brakes for every car.
-  **Pending in game.**
+  **Pending in game:** so far this is checked only against recorded drives and in simulated stops.
+- Independent in-game rig proof is pending and follows after 29 December 2026. Peter approved shipping 0.5.0 on
+  25 December 2026 without it.
 
 ## 0.4.2 — 1 November 2026
 

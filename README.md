@@ -2,9 +2,9 @@
 
 A mod for Big Ambitions. Taxi rides, taxi stands, your private driver and your own car drive you through the city instead of fading to black. The car is a real car with the game's own driving physics, the same your car has when you drive it. It finds its way through traffic, stops at red lights, gives way and turns at junctions. You ride along and the camera follows the car. Passenger rides normally leave you beside the car near the destination; Skip and vanilla fallback place you at the destination. In your own car, you stay in the driver's seat.
 
-Version 0.4.2. Built for Big Ambitions 1.0 (game build 3682; Steam build 25482473).
+Version 0.5.0. Built for Big Ambitions 1.0 (game build 3682; Steam build 25482473).
 
-This update adds an optional blue line on the road that shows the route your car will drive. See [CHANGELOG.md](CHANGELOG.md) for the changes and remaining issues.
+This update makes the driver measure each car's brakes and press the pedal to match; testing in game is still pending. See [CHANGELOG.md](CHANGELOG.md) for the changes and remaining issues.
 
 ## What it does
 
