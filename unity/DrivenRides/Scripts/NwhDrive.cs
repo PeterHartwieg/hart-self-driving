@@ -25,6 +25,10 @@ namespace DrivenRides
         private TrafficDriver traffic = null!;
         private GleyTraffic gley = null!;
         private readonly TrafficRecorder recorder = new TrafficRecorder();
+        private static readonly BrakeMemory brakeMemory = new BrakeMemory();
+        private BrakeGauge brakes = new BrakeGauge();
+        public float BrakePerInput => brakes.PerInput;
+        public bool BrakesLearned => brakes.Learned;
         private DriveLine line = null!;
         private List<int> path = null!;
         private readonly List<(int Entry, Polyline Arc)> arcs = new List<(int, Polyline)>();
@@ -86,7 +90,7 @@ namespace DrivenRides
         private int budgetFrame = -1;
         private double budgetLeftMs;
         private const int TraceLines = 30000;
-        private const string TraceHeader = "t,along,lateral,speed,desired,steer,input,angle,throttle,brake,handbrake,gear,stop,gap,yield,cap,traffic,forced,marginal\n";
+        private const string TraceHeader = "t,along,lateral,speed,desired,steer,input,angle,throttle,brake,handbrake,gear,stop,gap,yield,cap,traffic,forced,marginal,brakePerInput\n";
         private string[]? traceRing;
         private int traceNext, traceCount;
         private readonly StringBuilder traceLine = new StringBuilder(160);
@@ -97,6 +101,7 @@ namespace DrivenRides
         public void Begin(NwhCar car, List<int> path, IReadOnlyList<(int Entry, Polyline Arc)> arcs, IEnumerable<(int Position, float SpeedKmh)> slow, float topKmh)
         {
             Car = car;
+            brakes = brakeMemory.For(car.TypeName);
             topMs = topKmh / 3.6f;
             if (Recording && traceRing == null)
             {
@@ -187,7 +192,8 @@ namespace DrivenRides
             var points = new List<Vec3>(path.Count);
             foreach (var i in path) points.Add(GleyGraph.ToVec(all[i].position));
             line = DriveLine.Build(points, arcs, Fillets).Shifted(Shifts);
-            driver = new PursuitDriver(line, car.Wheelbase, car.FrontAhead, topMs, TrackWidth);
+            driver = new PursuitDriver(line, car.Wheelbase, car.FrontAhead, topMs, TrackWidth) { Brakes = brakes };
+            brakes.Pause();
             foreach (var (position, kmh) in slow)
             {
                 if (position < 0 || position >= path.Count) continue;
@@ -383,7 +389,7 @@ namespace DrivenRides
                 .Append(o.Throttle.ToString("0.00", Inv)).Append(',').Append(o.Brake.ToString("0.00", Inv)).Append(',').Append(o.Handbrake.ToString("0", Inv)).Append(',')
                 .Append(gear).Append(',').Append(decision.StopAlong?.ToString("0.0", Inv) ?? "").Append(',').Append(gap?.ToString("0.0", Inv) ?? "").Append(',')
                 .Append(decision.YieldAlong?.ToString("0.0", Inv) ?? "").Append(',').Append(decision.MaxSpeed?.ToString("0.0", Inv) ?? "").Append(',')
-                .Append(decision.Why.Replace(',', ';')).Append(',').Append(',')
+                .Append(decision.Why.Replace(',', ';')).Append(',').Append(',').Append(',').Append(brakes.PerInput.ToString("0.0", Inv))
                 .Append('\n');
             if (traceRing == null) return;
             traceRing[traceNext] = sb.ToString();
@@ -606,12 +612,15 @@ namespace DrivenRides
 
         private void End(string reason, bool arrived)
         {
-            if (!Ended && DecideCost != null && DecideCost.Total > 0) Log.Info(CostLine());
+            var first = !Ended;
             Ended = true;
             Arrived = arrived;
             EndReason = reason;
             if (Car?.Vehicle != null) { Car.Vehicle.input.Throttle = 0f; Car.Vehicle.input.Handbrake = 1f; }
             gley?.LeaveAll();
+            if (!first) return;
+            if (DecideCost != null && DecideCost.Total > 0) Log.Info(CostLine());
+            KeepBrakes();
         }
 
         private double StepBudget()
@@ -646,7 +655,18 @@ namespace DrivenRides
 
         public void Stop(string reason) { if (!Ended) End(reason, false); }
 
-        private void OnDisable() => gley?.LeaveAll();
+        private void OnDisable()
+        {
+            gley?.LeaveAll();
+            if (!Ended) KeepBrakes();
+        }
+
+        private void KeepBrakes()
+        {
+            if (Car == null || brakes == null) return;
+            brakeMemory.Keep(Car.TypeName, brakes);
+            Log.Trace($"NWH drive: {Car.TypeName} brakes at {brakes.PerInput.ToString("0.0", Inv)} m/s² per unit of pedal, {(brakes.Learned ? $"measured over {brakes.LearnedSeconds.ToString("0.0", Inv)} s" : "not measured on this drive")}.");
+        }
 
         private static int obstacleMask = -1;
         private readonly RaycastHit[] hits = new RaycastHit[16];

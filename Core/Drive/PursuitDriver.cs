@@ -53,6 +53,7 @@ namespace DrivenRides.Core.Drive
 
         public float Along => along;
         public bool FeedForward { get; set; } = true;
+        public BrakeGauge? Brakes { get; set; }
         public float Length => line.Line.Length;
         public float FrontAhead => frontAhead;
 
@@ -62,6 +63,8 @@ namespace DrivenRides.Core.Drive
 
         public DriveOutput Step(DriveInput i)
         {
+            Brakes?.Step(i.SpeedMs, i.Dt);
+            var perInput = Brakes?.Working ?? BrakePerInput;
             along = line.Line.Project(i.RearX, i.RearZ, along);
             var here = line.Line.At(along);
             float hx = (float)Math.Sin(i.Heading), hz = (float)Math.Cos(i.Heading);
@@ -113,8 +116,9 @@ namespace DrivenRides.Core.Drive
             if (wheel > 3f) desired = Math.Min(desired, Math.Max(MinCornerMs, (float)Math.Sqrt(Lateral / CarModel.Curvature(wheel, wheelbase, trackWidth))));
 
             var o = new DriveOutput { SteerDegrees = steer, Along = along, Lateral = lateral, Desired = desired, Lookahead = ld, Holding = holding };
-            Pedals(ref o, i.SpeedMs, desired, i.Dt);
-            if (need > Decel && o.Handbrake < 0.5f) { o.Throttle = 0f; o.Brake = Math.Max(o.Brake, Math.Min(1f, need / BrakePerInput)); }
+            Pedals(ref o, i.SpeedMs, desired, i.Dt, BrakePerInput / perInput);
+            if (need > Decel && o.Handbrake < 0.5f) { o.Throttle = 0f; o.Brake = Math.Max(o.Brake, Math.Min(1f, need / perInput)); }
+            Brakes?.Applied(o.Throttle, o.Brake, o.Handbrake);
             return o;
         }
 
@@ -129,7 +133,11 @@ namespace DrivenRides.Core.Drive
 
         public void StartAt(float x, float z) => along = line.Locate(x, z, 0f, line.Line.Length).Along;
 
-        public void BackTo(float x, float z) => along = line.Locate(x, z, Math.Max(0f, along - 12f), 13f).Along;
+        public void BackTo(float x, float z)
+        {
+            along = line.Locate(x, z, Math.Max(0f, along - 12f), 13f).Along;
+            Brakes?.Pause();
+        }
 
         private double LineCurvature(float at, float window)
         {
@@ -232,16 +240,14 @@ namespace DrivenRides.Core.Drive
 
         public const float LeaderOffMs = 0.3f, StartMs = 5f, StartHeadway = 0.6f;
 
-        // Braking (m/s²) per unit of NWH brake input, roughly: 0.2 slowed the limo at about 3.7 m/s² (T3 trace
-        // 20261013-200946-0017); lower than that, so a needed stop brakes harder rather than softer.
-        public const float BrakePerInput = 12f;
+        public const float BrakePerInput = BrakeGauge.Nominal;
 
         private static float Need(float speed, float room) => speed <= 0.3f ? 0f : room <= 0.05f ? HardDecel * 2f : speed * speed / (2f * room);
 
         public static float Approach(float speed, float metres) =>
             metres <= 0f ? speed : (float)Math.Sqrt(speed * speed + 2 * Decel * metres);
 
-        private void Pedals(ref DriveOutput o, float speed, float desired, float dt)
+        private void Pedals(ref DriveOutput o, float speed, float desired, float dt, float weaker)
         {
             var error = desired - speed;
             if (desired < 0.3f && speed < 1f)
@@ -263,7 +269,7 @@ namespace DrivenRides.Core.Drive
             else
             {
                 integral = 0f;
-                o.Brake = Math.Min(1f, -0.12f * error);
+                o.Brake = Math.Min(1f, -0.12f * weaker * error);
             }
         }
     }
