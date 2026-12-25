@@ -842,6 +842,8 @@ namespace DrivenRides
                 line["stalls"] = drive.Stalls;
                 line["redRuns"] = drive.RedRuns;
                 line["unsettledDecisions"] = drive.UnsettledDecisions;
+                line["brakePerInput"] = drive.BrakePerInput;
+                line["brakesLearned"] = drive.BrakesLearned;
                 var stops = new JArray();
                 foreach (var (ms, metres, seconds) in drive.TriggerStops) stops.Add(new JArray(ms, metres, seconds));
                 line["triggerStops"] = stops;

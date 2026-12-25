@@ -1,5 +1,11 @@
 # HART. Self Driving changelog
 
+## Unreleased
+
+- Cars with weak brakes stop at the line and slow down for bends in time. The driver now measures how hard the car
+  brakes while it drives and presses the pedal to match; before, it assumed the same brakes for every car.
+  **Pending in game.**
+
 ## 0.4.2 — 1 November 2026
 
 - A blue line on the road shows the route your car will drive, during taxi, taxi-stand, private-driver and own-car rides. It shortens as you go.
