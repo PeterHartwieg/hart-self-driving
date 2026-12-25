@@ -8,7 +8,7 @@ A Workshop mod that makes taxi, private-driver and own-car rides drive through t
 - `tests/`: xUnit tests for Core and selected game adapters with narrow API doubles. For full validation, run `DR_TRAFFIC_SEEDS=500 dotnet test tests -c Release`; this enables the full traffic regression budgets and sweeps. The timing benchmark should run without concurrent builds.
 - `unity/DrivenRides/`: the mod folder for the official SDK (`Assets/Mods/DrivenRides` once linked). Game adapters, Harmony patches and the runtime live here, because the SDK compiles this folder against the game DLLs.
 - `unity/BuildEditor/`: the batch-mode build entry point, linked into the SDK's `Assets/Editor`.
-- `tools/`: build, install, park and log scripts.
+- `tools/`: build, install, park and log scripts. On Windows, `tools/build-mod.sh` reuses one imported SDK for all checkouts (README, "Building"); don't set up another SDK copy or edit the shared one.
 - `CHECKS.md`: the in-game checklist for the current milestone.
 
 ## Local fallback testing
