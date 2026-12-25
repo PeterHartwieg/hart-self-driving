@@ -11,7 +11,7 @@ namespace DrivenRides
     [ModEntryOnInitializationLoad]
     public sealed class DrivenRidesMod : IModBigAmbitions
     {
-        public const string Version = "0.4.2";
+        public const string Version = "0.5.0";
         public const string DisplayName = "HART. Self Driving";
 
         public string[] RelativeAssetBundlePaths => Array.Empty<string>();
