@@ -98,9 +98,22 @@ tools/package-mod.sh      # build/package/DrivenRides/, the Workshop folder, che
 ```
 
 Run these sequentially: the test suite includes a wall-clock performance check, and the Unity commands
-share one SDK project. The build script runs on macOS and targets Win64 through the official SDK; it does
-not install a mod or start a game. `tools/package-mod.sh --no-build` packages the preceding build without
+share one SDK project. The build script runs on macOS and Windows (Git Bash) and targets Win64 through the
+official SDK; it does not install a mod or start a game. `tools/package-mod.sh --no-build` packages the preceding build without
 rebuilding. Neither packaging command uploads to the Workshop.
+
+On Windows every checkout builds in one shared SDK, so only the first build imports all of its assets. The script
+clones it at the pinned commit into `%LOCALAPPDATA%/DrivenRides/sdk-<commit>`; set `BA_SDK` to keep it elsewhere,
+in a new folder that the script may create. Point `BA_GAME_DLLS` at a folder with the game DLLs if the checkout has
+no `build/game-dlls`, and `UNITY` at `Unity.exe` if it is not in the Unity Hub's default folder. The build and the
+`check-*` scripts take turns through a lock beside the SDK and wait for each other. Before each run,
+`tools/shared-sdk.py` checks the SDK's commit, restores the three files Unity rewrites, refuses any other change,
+and replaces the mod's sources and the game DLLs with copies from the calling checkout. Never edit files in the
+shared SDK; if its import is damaged, delete its `Library` folder and build again. The offline tests are
+`python3 tools/test_shared_sdk.py`.
+
+The SHA-256 of `DrivenRides.dll` differs between builds of the same source, in a fresh SDK too: Unity's compiler
+stamps the time and orders the types differently each run. Compare the IL, not the hash.
 
 The Core suite includes adapter tests, traffic simulations and geometry replays. `DR_TRAFFIC_SEEDS=500`
 runs 3,000 traffic scenarios across six templates, enables the full regression budgets and expands related
