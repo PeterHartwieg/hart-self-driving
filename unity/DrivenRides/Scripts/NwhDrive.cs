@@ -612,13 +612,15 @@ namespace DrivenRides
 
         private void End(string reason, bool arrived)
         {
-            if (!Ended && DecideCost != null && DecideCost.Total > 0) Log.Info(CostLine());
-            if (!Ended && Car != null) KeepBrakes();
+            var first = !Ended;
             Ended = true;
             Arrived = arrived;
             EndReason = reason;
             if (Car?.Vehicle != null) { Car.Vehicle.input.Throttle = 0f; Car.Vehicle.input.Handbrake = 1f; }
             gley?.LeaveAll();
+            if (!first) return;
+            if (DecideCost != null && DecideCost.Total > 0) Log.Info(CostLine());
+            KeepBrakes();
         }
 
         private double StepBudget()
@@ -656,11 +658,12 @@ namespace DrivenRides
         private void OnDisable()
         {
             gley?.LeaveAll();
-            if (!Ended && Car != null) KeepBrakes();
+            if (!Ended) KeepBrakes();
         }
 
         private void KeepBrakes()
         {
+            if (Car == null || brakes == null) return;
             brakeMemory.Keep(Car.TypeName, brakes);
             Log.Trace($"NWH drive: {Car.TypeName} brakes at {brakes.PerInput.ToString("0.0", Inv)} m/s² per unit of pedal, {(brakes.Learned ? $"measured over {brakes.LearnedSeconds.ToString("0.0", Inv)} s" : "not measured on this drive")}.");
         }

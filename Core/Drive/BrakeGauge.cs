@@ -77,11 +77,12 @@ namespace DrivenRides.Core.Drive
     {
         private readonly Dictionary<string, float> known = new Dictionary<string, float>();
 
-        public BrakeGauge For(string car) => known.TryGetValue(car, out var perInput) ? new BrakeGauge(perInput) : new BrakeGauge();
+        public BrakeGauge For(string? car) =>
+            !string.IsNullOrEmpty(car) && known.TryGetValue(car!, out var perInput) ? new BrakeGauge(perInput) : new BrakeGauge();
 
-        public void Keep(string car, BrakeGauge gauge)
+        public void Keep(string? car, BrakeGauge? gauge)
         {
-            if (gauge.Learned) known[car] = gauge.PerInput;
+            if (!string.IsNullOrEmpty(car) && gauge != null && gauge.Learned) known[car!] = gauge.PerInput;
         }
     }
 }

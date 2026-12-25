@@ -160,6 +160,21 @@ public sealed class BrakeGaugeTests
         Assert.Equal(BrakeGauge.Nominal, memory.For("other").PerInput);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void ACarWithoutATypeNameIsMeasuredButNotRemembered(string? car)
+    {
+        var memory = new BrakeMemory();
+        var gauge = memory.For(car);
+        Over(WeakCar, 13.9f, 3f, gauge);
+        Assert.True(gauge.Learned);
+        memory.Keep(car, gauge);
+        memory.Keep("weak", null);
+        Assert.Equal(BrakeGauge.Nominal, memory.For(car).PerInput);
+        Assert.Equal(BrakeGauge.Nominal, memory.For("weak").PerInput);
+    }
+
     [Fact]
     public void ACopiedDriverLeavesTheGaugeAlone()
     {

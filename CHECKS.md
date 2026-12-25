@@ -1,6 +1,12 @@
 ## Braking measured for each car, 25 December 2026
 
-**In-game acceptance pending.** No Unity build and no rig run yet; the scripts compile against the game's DLLs.
+**In-game acceptance pending: no rig run yet.** A `rig_test` session must run the checks below and add its before/after
+proof to the PR before this is merged or uploaded.
+
+- **Build:** the official SDK build passes on Windows (Unity 2022.3.62f2, Win64), 25 December 2026.
+- **Drive failure check** (`tools/check-drive.sh`, in the Unity editor on the packaged DLL): failed on `c94d108` with a
+  `NullReferenceException` in `BrakeMemory.Keep`, called from `NwhDrive.End` before the car was stopped. It passes now:
+  a failed drive stops the car first and only then stores the brake reading.
 
 The driver turned a wanted deceleration into pedal with one number for every car, 12 m/s² per unit of brake input.
 It now measures that number while driving (`BrakeGauge`), keeps it per vehicle type until the game quits, and brakes

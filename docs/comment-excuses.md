@@ -116,7 +116,7 @@ Categories: workaround, known-gap, todo, temporary, skipped, imperfect-choice.
 - `unity/DrivenRides/Scripts/NwhCar.cs:124-127` workaround
 - `unity/DrivenRides/Scripts/NwhDress.cs:274-277` workaround
 - `unity/DrivenRides/Scripts/NwhDrive.cs:216-217` workaround
-- `unity/DrivenRides/Scripts/NwhDrive.cs:673-675` known-gap
+- `unity/DrivenRides/Scripts/NwhDrive.cs:676-678` known-gap
 - `unity/DrivenRides/Scripts/NwhManoeuvre.cs:350-351` workaround
 - `unity/DrivenRides/Scripts/NwhPlanner.cs:112-116` imperfect-choice
 - `unity/DrivenRides/Scripts/NwhPlanner.cs:217-220` workaround
