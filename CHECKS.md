@@ -1,7 +1,17 @@
 ## Brake pumping fix for 0.5.1, 26 December 2026
 
-**In-game acceptance pending: no rig run on this build yet.** A `rig_test` session must run the checks below and add its
-before/after proof to the PR before this is merged or uploaded.
+**In-game acceptance pending: no rig run on the current build yet.** A `rig_test` session must run the checks below and add
+its before/after proof to the PR before this is merged or uploaded.
+
+**First 0.5.1 build (`c08a451`): failed in the Windows rig, 26 December 2026.** The pumping was gone (0.2 to 0.5 re-presses a
+minute in own-car trips) and the Dash read 7.8 to 8.2. But 81 of 91 van stops ended with a burst of about 0.7 throttle a
+quarter metre before the set stop, against 0 of 151 on 0.4.2, and the Desert ran a red in two of six trips. Cause, from the
+traces: the van slows more than asked below 1 m/s, so the needed deceleration fell under the 1 m/s² at which the driver let
+go, and the throttle integral had grown to its cap while the brake was held. A weak-braked car now builds up no throttle while it
+stops, and within the last 3 m it keeps stopping until it stands and waits there on the handbrake. Fed with the recorded
+speeds of that run, the old code gives throttle after braking in 101 of 107 van stops and the new code in none; limo and
+Vord are unchanged. The simulated van now has the drag measured below 4 m/s and stops within 0.35 m short of the set stop.
+Re-check with the last-4-m speed rise as well: the re-press count ignores everything under 1.5 m/s.
 
 The rig follow-up of 0.5.0 (`20261225-212042-md12-sd050`, PR #15) failed. The Dash pressed the brake again within 1.5 s of
 letting go 18.5 to 27.7 times a minute, against 3.7 to 3.9 on 0.4.2, and its `brakePerInput` sank to 5.1 to 5.8. The Vord
@@ -18,9 +28,10 @@ What was checked without the game:
   Desert 7.9 to 8.9, Vord and limo never below 12. On the 0.4.2 traces, which do not pump, every Dash run measures its brakes.
   The own-car trips have no full-rate trace, so the Vord's real rides are not covered.
 - **Simulated Dash and Desert** with gears and downshift jolts (`tests/BrakePumpingTests.cs`): up to 8 re-presses in one
-  stop with the 0.5.0 code, none now, and the front stops within 0.03 m of the set stop. Following stop-and-go
-  traffic for 5 minutes: 13 re-presses with the 0.5.0 code, none now.
-- **Build:** the official SDK build passes on Windows (Unity 2022.3.62f2, Win64), 26 December 2026.
+  stop with the 0.5.0 code, none now. Following stop-and-go traffic for 5 minutes: 13 re-presses with the 0.5.0 code,
+  none now.
+- **Build:** the official SDK build passes on Windows (Unity 2022.3.62f2, Win64), 26 December 2026, for `c08a451`; the current
+  build has not been through it yet.
 
 Rig checks, each on 0.4.2, 0.5.0 and this build where a baseline does not exist yet:
 

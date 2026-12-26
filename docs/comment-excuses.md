@@ -25,7 +25,7 @@ Categories: workaround, known-gap, todo, temporary, skipped, imperfect-choice.
 - `Core/Drive/Follower.cs:23-27` workaround
 - `Core/Drive/JunctionRules.cs:10-13` imperfect-choice
 - `Core/Drive/JunctionRules.cs:46` workaround
-- `Core/Drive/PursuitDriver.cs:261` workaround
+- `Core/Drive/PursuitDriver.cs:277` workaround
 - `Core/Drive/Traffic.cs:23-25` workaround
 - `Core/Drive/Traffic.cs:72-74` imperfect-choice
 - `Core/Drive/TrafficDriver.Approach.cs:7` imperfect-choice

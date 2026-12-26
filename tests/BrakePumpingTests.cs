@@ -19,7 +19,7 @@ public sealed class BrakePumpingTests
     public BrakePumpingTests(ITestOutputHelper output) => this.output = output;
 
     private sealed record Geared(float First, float Second, float Upper);
-    private sealed record Stop(float Over, int Represses, int Throttled);
+    private sealed record Stop(float Over, int Represses, int Throttled, float Rise, int LateThrottle);
 
     private static readonly Geared Dash = new(4.8f, 7f, 7.8f);
     private static readonly Geared Desert = new(4.8f, 7.4f, 8.1f);
@@ -45,6 +45,8 @@ public sealed class BrakePumpingTests
             output.WriteLine($"{car} {speed} m/s, ride {ride}: {stop}, {gauge.PerInput:0.0} per unit");
             Assert.Equal(0, stop.Represses);
             Assert.Equal(0, stop.Throttled);
+            Assert.InRange(stop.Rise, 0f, 0.02f);
+            Assert.Equal(0, stop.LateThrottle);
             Assert.InRange(stop.Over, -0.4f, 0.1f);
             Assert.InRange(gauge.PerInput, 6.5f, 10f);
         }
@@ -62,6 +64,8 @@ public sealed class BrakePumpingTests
             var stop = Drive(Dash, speed, 3f, new BrakeGauge(believed, BrakeGauge.SteadiestSeconds));
             output.WriteLine($"believed {believed}, {speed} m/s: {stop}");
             Assert.Equal(0, stop.Represses);
+            Assert.InRange(stop.Rise, 0f, 0.02f);
+            Assert.Equal(0, stop.LateThrottle);
             Assert.InRange(stop.Over, -0.4f, 0.23f);
         }
     }
@@ -175,6 +179,49 @@ public sealed class BrakePumpingTests
     }
 
     [Theory]
+    [InlineData("stop")]
+    [InlineData("yield")]
+    [InlineData("gap")]
+    public void AVanThatStandsJustShortWaitsThereAndPullsAwayWithoutAPulse(string kind)
+    {
+        var driver = new PursuitDriver(Straight(), 2.9f, FrontAhead, 13.9f) { Brakes = new BrakeGauge(7.8f, BrakeGauge.SteadiestSeconds), Integral = 0.5f };
+        DriveInput At(float speed, float room) => new()
+        {
+            SpeedMs = speed, Dt = Dt, Gear = 1,
+            StopAlong = kind == "stop" ? FrontAhead + room : null,
+            YieldAlong = kind == "yield" ? FrontAhead + room : null,
+            GapAhead = kind == "gap" ? PursuitDriver.StopGap + room : null,
+        };
+        Assert.True(driver.Step(At(3.5f, 1.9f)).Brake > 0f);
+        foreach (var speed in new[] { 1f, 0.6f, 0.4f })
+        {
+            var slow = driver.Step(At(speed, 0.27f));
+            Assert.Equal(0f, slow.Throttle);
+            Assert.Equal(0f, driver.Integral);
+        }
+        for (var k = 0; k < 500; k++)
+        {
+            var standing = driver.Step(At(0f, 0.27f));
+            Assert.Equal((0f, 0f, 1f), (standing.Throttle, standing.Brake, standing.Handbrake));
+        }
+        var go = driver.Step(new DriveInput { SpeedMs = 0f, Dt = Dt, Gear = 1 });
+        Assert.Equal((0f, 0f), (go.Brake, go.Handbrake));
+        Assert.True(go.Throttle > 0f);
+        Assert.InRange(driver.Integral, 0f, 0.03f);
+    }
+
+    [Fact]
+    public void AStopThatEndsFarFromTheLineReleasesNoStoredThrottle()
+    {
+        var driver = new PursuitDriver(Straight(), 2.9f, FrontAhead, 13.9f) { Brakes = new BrakeGauge(7.8f, BrakeGauge.SteadiestSeconds), Integral = 0.5f };
+        Assert.True(driver.Step(new DriveInput { SpeedMs = 10f, Dt = Dt, StopAlong = FrontAhead + 15f, Gear = 3 }).Brake > 0f);
+        for (var k = 0; k < 100; k++) driver.Step(new DriveInput { SpeedMs = 7f, Dt = Dt, StopAlong = FrontAhead + 15f, Gear = 2 });
+        var speed = 13.5f;
+        var green = driver.Step(new DriveInput { SpeedMs = speed, Dt = Dt, Gear = 3 });
+        Assert.InRange(green.Throttle, 0.05f, 0.25f * (13.9f - speed) + 0.06f);
+    }
+
+    [Theory]
     [InlineData("dash")]
     [InlineData("desert")]
     public void AWeakBrakedVanFollowsStopAndGoTrafficWithoutPumping(string car)
@@ -243,13 +290,21 @@ public sealed class BrakePumpingTests
         var stop = runUp + FrontAhead + speed * speed / (2 * need);
         var car = new Car(named, speed);
         var presses = new Presses();
+        float slowest = speed, rise = 0f;
+        var lateThrottle = 0;
         for (var step = 0; step < 3000; step++)
         {
             var o = driver.Step(new DriveInput { RearZ = car.Z, SpeedMs = car.Speed, Dt = Dt, StopAlong = stop, Gear = car.Gear });
             pedals?.Add((o.Throttle, o.Brake, o.Handbrake));
             presses.Count(o, car.Speed, step * Dt);
             car.Move(o);
-            if (car.Speed < 0.05f) return new Stop(car.Z + FrontAhead - stop, presses.Again, presses.Throttled);
+            if (stop - car.Z - FrontAhead < 4f)
+            {
+                slowest = Math.Min(slowest, car.Speed);
+                rise = Math.Max(rise, car.Speed - slowest);
+                if (o.Throttle > 0f) lateThrottle++;
+            }
+            if (car.Speed < 0.05f) return new Stop(car.Z + FrontAhead - stop, presses.Again, presses.Throttled, rise, lateThrottle);
         }
         throw new Xunit.Sdk.XunitException("the drive did not finish");
     }
@@ -283,6 +338,8 @@ public sealed class BrakePumpingTests
 
         public Car(Geared brakes, float speed) => (this.brakes, Speed) = (brakes, speed);
 
+        private static float Crawl(float speed) => speed < 0.75f ? 1.3f : Math.Max(0f, 0.12f * (4f - speed));
+
         public void Move(DriveOutput o)
         {
             var was = Gear;
@@ -293,7 +350,7 @@ public sealed class BrakePumpingTests
             throttle += (o.Throttle - throttle) * Dt / 0.1f;
             brake += (Math.Max(o.Brake, o.Handbrake) - brake) * Dt / 0.12f;
             var perInput = Gear == 1 ? brakes.First : Gear == 2 ? brakes.Second : brakes.Upper;
-            var decel = Math.Min(9.5f, brake * perInput) + BrakeGauge.Drag + (jolt > 0f ? 3.5f : 0f) - throttle * 3f;
+            var decel = Math.Min(9.5f, brake * perInput) + BrakeGauge.Drag + (jolt > 0f ? 3.5f : 0f) + (throttle < 0.05f ? Crawl(Speed) : 0f) - throttle * 3f;
             Speed = Math.Max(0f, Speed - decel * Dt);
             Z += Speed * Dt;
         }
