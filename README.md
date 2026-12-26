@@ -2,9 +2,9 @@
 
 A mod for Big Ambitions. Taxi rides, taxi stands, your private driver and your own car drive you through the city instead of fading to black. The car is a real car with the game's own driving physics, the same your car has when you drive it. It finds its way through traffic, stops at red lights, gives way and turns at junctions. You ride along and the camera follows the car. Passenger rides normally leave you beside the car near the destination; Skip and vanilla fallback place you at the destination. In your own car, you stay in the driver's seat.
 
-Version 0.4.2. Built for Big Ambitions 1.0 (game build 3682; Steam build 25482473).
+Version 0.5.0. Built for Big Ambitions 1.0 (game build 3682; Steam build 25482473).
 
-This update adds an optional blue line on the road that shows the route your car will drive. See [CHANGELOG.md](CHANGELOG.md) for the changes and remaining issues.
+This update makes the driver measure each car's brakes and press the pedal to match; testing in game is still pending. See [CHANGELOG.md](CHANGELOG.md) for the changes and remaining issues.
 
 ## What it does
 
@@ -27,6 +27,8 @@ This update adds an optional blue line on the road that shows the route your car
 **More assertive driving: pending in game.** The driver follows moving traffic more closely, accepts smaller junction gaps and passes waiting cars faster. Core simulations show modest travel-time gains; real-game journey times, contact frequency and driving feel remain unverified. See the source repository’s `CHECKS.md` for the comparison and braking tradeoff.
 
 **Faster corners: partly checked in the isolated Mac rig.** The preferred corner speed rises by about 22%, while tight turns retain a lower speed when the car needs steering room. The sampled ordinary turns took about 12% less time between their entry and exit gates, with slightly more tracking error and no recorded contact. One larger-car run overran a stop line, and traffic-light waits made the complete test routes slower overall; a reliable full-trip speedup and Windows driving feel remain unverified. See the source repository’s `CHECKS.md` for all outcomes and the rig's control-case limitations.
+
+**Braking for each car: pending in game.** Brakes differ a lot between vehicles. The driver measures the car's brakes while it drives and presses harder in one with weak brakes, such as the Mersai Di Dash or the UMC Desert, so it no longer rolls over the stop line or into a bend too fast. Cars with ordinary or strong brakes drive as before. The measurement is checked against recorded drives; the stops themselves are only simulated so far. See the source repository’s `CHECKS.md`.
 
 **Route line: checked in the isolated rendered Windows rig for 0.4.2.** A blue line on the road shows the remaining driving route, including its turns and planned obstacle offsets. It shortens as the car advances and changes when the driver accepts a new route. “Show the planned route on the road” is on by default and can be changed during a ride. The line ends at the selected road arrival point near the destination; it hides during boarding, local parking manoeuvres and bridge fades, and on arrival, Skip or cancellation. Very long routes can take a few frames to appear while their road heights are sampled. Its appearance in rain remains unverified.
 
@@ -98,9 +100,22 @@ tools/package-mod.sh      # build/package/DrivenRides/, the Workshop folder, che
 ```
 
 Run these sequentially: the test suite includes a wall-clock performance check, and the Unity commands
-share one SDK project. The build script runs on macOS and targets Win64 through the official SDK; it does
-not install a mod or start a game. `tools/package-mod.sh --no-build` packages the preceding build without
+share one SDK project. The build script runs on macOS and Windows (Git Bash) and targets Win64 through the
+official SDK; it does not install a mod or start a game. `tools/package-mod.sh --no-build` packages the preceding build without
 rebuilding. Neither packaging command uploads to the Workshop.
+
+On Windows every checkout builds in one shared SDK, so only the first build imports all of its assets. The script
+clones it at the pinned commit into `%LOCALAPPDATA%/DrivenRides/sdk-<commit>`; set `BA_SDK` to keep it elsewhere,
+in a new folder that the script may create. Point `BA_GAME_DLLS` at a folder with the game DLLs if the checkout has
+no `build/game-dlls`, and `UNITY` at `Unity.exe` if it is not in the Unity Hub's default folder. The build and the
+`check-*` scripts take turns through a lock beside the SDK and wait for each other. Before each run,
+`tools/shared-sdk.py` checks the SDK's commit, restores the three files Unity rewrites, refuses any other change,
+and replaces the mod's sources and the game DLLs with copies from the calling checkout. Never edit files in the
+shared SDK; if its import is damaged, delete its `Library` folder and build again. The offline tests are
+`python3 tools/test_shared_sdk.py`.
+
+The SHA-256 of `DrivenRides.dll` differs between builds of the same source, in a fresh SDK too: Unity's compiler
+stamps the time and orders the types differently each run. Compare the IL, not the hash.
 
 The Core suite includes adapter tests, traffic simulations and geometry replays. `DR_TRAFFIC_SEEDS=500`
 runs 3,000 traffic scenarios across six templates, enables the full regression budgets and expands related

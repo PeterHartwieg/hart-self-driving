@@ -60,6 +60,45 @@ in `Player.log` then record every change of the texts with the game clock.
    skip's time charge, which is the same at any clock rate.
 7. **Fallback rides.** With "Real car physics" off, the same two texts appear and behave the same.
 
+## Braking measured for each car, 25 December 2026
+
+**In-game acceptance pending: no rig run yet.** A `rig_test` session must run the checks below and add its before/after
+proof to the PR before this is merged or uploaded.
+
+- **Build:** the official SDK build passes on Windows (Unity 2022.3.62f2, Win64), 25 December 2026.
+- **Drive failure check** (`tools/check-drive.sh`, in the Unity editor on the packaged DLL): failed on `c94d108` with a
+  `NullReferenceException` in `BrakeMemory.Keep`, called from `NwhDrive.End` before the car was stopped. It passes now:
+  a failed drive stops the car first and only then stores the brake reading.
+
+The driver turned a wanted deceleration into pedal with one number for every car, 12 m/s² per unit of brake input.
+It now measures that number while driving (`BrakeGauge`), keeps it per vehicle type until the game quits, and brakes
+harder when it is below 12. Cars at 12 or above get the same pedals as before. This targets the open stop-line
+overrun of the Mersai Di Dash (`turn-5188-11975`, 21 October 2026, 3x). That trace is not available here, so
+the cause of that one run is not proven.
+
+- **Recorded drives:** the same calculation over the 13 and 14 October rig recordings gives a median of 7.9 for the
+  Dash (260 drives) and 8.1 for the UMC Desert (38). The Honza Mimic reads 10.5 (42) and every other car 14 or more.
+  One recorded stretch each of the Dash, Desert, Mimic and limo is a test (`tests/brake-traces/`).
+- **Simulated pedals, before and after:** front past the set stop, starting at 13.9 m/s with 4.9 m/s² needed. The set
+  stop is 0.6 m short of the line.
+
+| Car model | Before | After |
+| --- | ---: | ---: |
+| Dash as measured (8.2 per unit) | 0.50 m | -0.02 m |
+| Weaker (7.5) | 1.17 m | -0.01 m |
+
+  A car at 7.5 entered a 5 m/s stretch at 8.66 m/s before and 7.35 m/s after; one at 12 enters it at 7.22 m/s.
+
+Rig checks, each on the build before this change and on this one:
+
+1. `run driver=nwh ids=turn-5188-11975 cars=mersaididash` at `speed=3` and `speed=1`, at least five times each. Pass: no
+   `redRuns` on the new build, and `brakePerInput` between 6.5 and 10 with `brakesLearned` true.
+2. The same turn sample for the Dash, UMC Desert, limo and Vord Tiaravic. Pass: no new contact, intrusion or red run;
+   `brakePerInput` at 12 or above for the limo and Vord, and their traces show no change in braking.
+3. One own-car trip of at least 1 km in the Dash with moving traffic. Watch the braking for pumping or lurching, and
+   compare `redRuns`, `contactsCaused` and `stalls`.
+4. Two rides in the same vehicle type without a restart: the second trace starts with the measured `brakePerInput`.
+
 ## Route line candidate, 23 October 2026
 
 **In-game acceptance pending.** This branch adds the default-on “Show the planned route on the road” option.

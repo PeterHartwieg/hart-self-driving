@@ -25,8 +25,7 @@ Categories: workaround, known-gap, todo, temporary, skipped, imperfect-choice.
 - `Core/Drive/Follower.cs:23-27` workaround
 - `Core/Drive/JunctionRules.cs:10-13` imperfect-choice
 - `Core/Drive/JunctionRules.cs:46` workaround
-- `Core/Drive/PursuitDriver.cs:243-244` imperfect-choice
-- `Core/Drive/PursuitDriver.cs:257` workaround
+- `Core/Drive/PursuitDriver.cs:263` workaround
 - `Core/Drive/Traffic.cs:23-25` workaround
 - `Core/Drive/Traffic.cs:72-74` imperfect-choice
 - `Core/Drive/TrafficDriver.Approach.cs:7` imperfect-choice
@@ -116,8 +115,8 @@ Categories: workaround, known-gap, todo, temporary, skipped, imperfect-choice.
 - `unity/DrivenRides/Scripts/NwhCar.cs:116-118` workaround
 - `unity/DrivenRides/Scripts/NwhCar.cs:124-127` workaround
 - `unity/DrivenRides/Scripts/NwhDress.cs:274-277` workaround
-- `unity/DrivenRides/Scripts/NwhDrive.cs:222-223` workaround
-- `unity/DrivenRides/Scripts/NwhDrive.cs:686-688` known-gap
+- `unity/DrivenRides/Scripts/NwhDrive.cs:228-229` workaround
+- `unity/DrivenRides/Scripts/NwhDrive.cs:706-708` known-gap
 - `unity/DrivenRides/Scripts/NwhManoeuvre.cs:350-351` workaround
 - `unity/DrivenRides/Scripts/NwhPlanner.cs:112-116` imperfect-choice
 - `unity/DrivenRides/Scripts/NwhPlanner.cs:217-220` workaround
@@ -163,5 +162,5 @@ Categories: workaround, known-gap, todo, temporary, skipped, imperfect-choice.
 - `unity/DrivenRides/Scripts/Sidewalk.cs:24-25` workaround
 - `unity/DrivenRides/Scripts/TestedSteps.cs:6-9` known-gap
 - `unity/DrivenRides/Scripts/TurnTests.cs:202` imperfect-choice
-- `unity/DrivenRides/Scripts/TurnTests.cs:954-955` workaround
-- `unity/DrivenRides/Scripts/TurnTests.cs:974` workaround
+- `unity/DrivenRides/Scripts/TurnTests.cs:956-957` workaround
+- `unity/DrivenRides/Scripts/TurnTests.cs:976` workaround

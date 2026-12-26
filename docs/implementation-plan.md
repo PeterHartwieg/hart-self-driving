@@ -107,6 +107,8 @@ No vanilla code drives a player-owned car without input. `SkipBridgeHelper.SkipB
 - Player cars spawn from `Vehicles/PlayerVehicles/<id>` (`GameManager.cs:1748-1803`; `VehicleHelper.cs:250-295`). The AI twin is `Vehicles/<id>` via `PrivateDriverHelpers.GetAiVehiclePrefab` (`Helpers/PrivateDriverHelpers.cs:64-80`); the private driver already uses it for a car dropped off at a gas station (`UI.Overlays/GasStationOverlay.cs:119`). Mod vehicles have no AI twin.
 - `TrafficManager.LoadVehicle` only finds prefabs in the Gley pool; otherwise it logs an error and returns null (`TrafficManager.cs:531-540`). The pool's contents are asset data; `DebugKeys` G logs them.
 
+**Brakes.** Recorded NWH drives of 13 and 14 October 2026 (50 samples a second, `-nwh.csv`), read by `BrakeGauge`. Median deceleration per unit of brake input, m/s²: Mersai Di Dash 7.9, UMC Desert 8.1, Honza Mimic 10.5, Vord Tiaravic 14.6, Vord V150 14.7, limo 14.8, BIMA 320 16.3, and more for the sports cars. Rolling drag is 0.6 m/s² or more, and the brakes follow the pedal after 0.06 to 0.18 s. A downshift adds engine braking for a moment, which is why the gauge lowers its reading fast and raises it slowly. Above 12 the pedals work as before.
+
 **Player-car state.** Recorded for the superseded stand-in swap; still true of the game.
 
 - **Keep the real car active.** `OnDisable` unregisters it from `AllPlayerVehicles` (`VehicleController.cs:269-275`), and it only registers in `Awake` (`:164`). Hide its renderers and colliders and freeze it (`SetFreeze`, `:587`).
