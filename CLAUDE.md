@@ -1,3 +1,1 @@
-# Agent notes
-
 @AGENTS.md
