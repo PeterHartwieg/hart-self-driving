@@ -7,6 +7,9 @@
 - The arrival time uses the rate the game clock really runs at during the ride, so it stays right when another mod
   slows the clock. With Persistent City's one-third clock and the slider at 100% it was 73 game minutes late in the
   rig. **Pending in game.**
+- The arrival time is right from the start of a ride taken straight after loading a save, while Persistent City still
+  holds the clock. **Pending in game.**
+- The arrival time no longer jumps back and forth between two values while driving. **Pending in game.**
 - The first estimate assumes a little less traffic delay (1.9 times the clear road instead of 2), from 17 measured rides.
 
 ## 0.5.0 — 25 December 2026

@@ -44,7 +44,8 @@ namespace DrivenRides
         private int shownMinutes = Unknown;
         private int shownArrival = Unknown;
         private const int Unknown = -1;
-        private SteadyNumber minutes = NewMinutes(), arrivalMinute = NewArrival();
+        private SteadyNumber minutes = NewMinutes();
+        private SteadyArrival arrival = new SteadyArrival();
         private Ride? shownRide;
         private int shownClock = -1;
         private bool clockDragged;
@@ -102,7 +103,6 @@ namespace DrivenRides
         }
 
         private static SteadyNumber NewMinutes() => new SteadyNumber(1, 0.7);
-        private static SteadyNumber NewArrival() => new SteadyNumber(5, 3);
 
         private void ShowArrival(Ride ride)
         {
@@ -110,11 +110,11 @@ namespace DrivenRides
             {
                 shownRide = ride;
                 minutes = NewMinutes();
-                arrivalMinute = NewArrival();
+                arrival = new SteadyArrival();
             }
             var known = ride.ArrivalKnown;
             var left = known ? (int)minutes.Show(ride.PanelMinutesLeft) : Unknown;
-            var clock = known ? (int)arrivalMinute.Show(ride.PanelArrivalMinute) : Unknown;
+            var clock = known ? (int)arrival.Show(ride.PanelArrivalMinute, ride.PanelSliderShare, ride.PanelSeconds) : Unknown;
             var changed = left != shownMinutes || clock != shownArrival;
             if (left != shownMinutes)
             {

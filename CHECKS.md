@@ -6,12 +6,30 @@
 Windows rig run `md8-rig-hsd12` on the build before the rework: checks 1, 2, 3, 6 and 7 passed with the mod alone.
 With the full modpack checks 1 and 2 failed: Persistent City runs the clock at a third of the game's rate and
 overrides the slider unless it is at 0%, but the estimate used the slider. Checks 4 and 5 were incomplete in both.
-Since then: Core tests, and the scripts compile against the game's DLLs. No Unity build and no rig run.
 
-**Clock rate.** The mod compares how far the game clock moved with each tick against the game's own rate, also between
-rides, and asks its own tick hook what the current slider lets through. If the clock stands still for over 2 game
-minutes' worth of ticks (Persistent City does this after a load), it uses the minutes the ticks ask for. It reads
-nothing from other mods. Each ride logs `Arrival clock at departure:` and `at the end:`.
+Windows rig run `md12-hsd12-rerig-pc` on the rework (25 December 2026): checks 1, 3, 6 and 7 passed in both passes, and
+the layout in 4. Failed: check 2 (0.4 km misses in both passes, and 43 to 93 % instead of 33 % right after a load) and
+the flicker in 4. The hold command in 5 never worked for a taxi. The three paragraphs below are the answer; they are
+checked by Core tests and by replaying that run's rides, not yet in the game.
+
+**Clock rate.** The mod takes the minutes each game tick asks for, as a share of the game's own rate, and corrects them
+by how far the clock really moved, also between rides. It asks its own tick hook what the current slider lets through.
+A changed tick counts from the second tick on. A clock that stands still for more than 1.2 of the minutes asked for is
+held, and a hold teaches nothing. Before, the hold while a save loads, when ticks still ask for the full rate, was
+learned as 100 % and took a whole ride to wear off. It reads nothing from other mods. Each ride logs
+`Arrival clock at departure:` and `at the end:`.
+
+**Steady arrival time.** The text still moves in 5-minute steps, now once the estimate is more than 5 minutes away
+(was 3), and it turns back no sooner than 12 seconds after its last change. A change in the same direction shows at
+once, so a red light keeps moving it later. A slider change starts it afresh.
+
+**One ride at 0.4 km.** The estimate there is not biased: over 22 rides of that run at 1x, replayed, it gave 71 s for the
+last stretch and the rides took 69 s. The time itself varies by 27 s (standard deviation), almost all of it from reds
+still to come (none to four, about 20 s each); the misses follow them with a correlation of -0.88. Counting reds
+separately moved the root-mean-square miss from 29 to 28 s, and a fit made in hindsight still misses by 24.5 s, so the estimate is
+unchanged. A single ride can therefore miss check 2 on reds after the sample point. Report the `Arrival wait: stood`
+lines after 0.4 km with each miss. In the first ride after a cold load the clock may stand still to the end; the
+arrival time then counts minutes that never pass.
 
 **Traffic pace.** The full-modpack overestimate in check 1 is not the clock: `estimatedSeconds` and `drivenSeconds` are
 both physics seconds. The rides were faster for their route than with the mod alone. A thinner city (Persistent City

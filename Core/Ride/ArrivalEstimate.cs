@@ -55,4 +55,33 @@ namespace DrivenRides.Core.Ride
             return shown.Value;
         }
     }
+
+    public sealed class SteadyArrival
+    {
+        public const double StepMinutes = 5, SlackMinutes = 5, TurnSeconds = 12;
+
+        private double? shown;
+        private double changedAt, share;
+        private int direction;
+
+        public double Show(double minute, double clockShare, double seconds)
+        {
+            var rounded = Math.Round(minute / StepMinutes, MidpointRounding.AwayFromZero) * StepMinutes;
+            if (!(shown is double now) || clockShare != share)
+            {
+                shown = rounded;
+                share = clockShare;
+                changedAt = seconds;
+                direction = 0;
+                return rounded;
+            }
+            if (Math.Abs(minute - now) <= SlackMinutes) return now;
+            var turn = Math.Sign(minute - now);
+            if (turn == -direction && seconds - changedAt < TurnSeconds) return now;
+            shown = rounded;
+            changedAt = seconds;
+            direction = turn;
+            return rounded;
+        }
+    }
 }

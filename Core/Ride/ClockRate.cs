@@ -4,16 +4,16 @@ namespace DrivenRides.Core.Ride
 {
     public sealed class ClockRate
     {
-        public const double MemoryMinutes = 10, StartMinutes = 1, HoldMinutes = 2;
+        public const double MemoryMinutes = 10, StartMinutes = 10, HoldMinutes = 1.2;
         public const double JumpFactor = 4, JumpMinutes = 1;
+        public const double SameFactor = 0.01;
 
-        private double moved, expected;
-        private double stillExpected, stillAsked;
-        private bool held;
+        private double? asked;
+        private double lastAsked;
+        private double moved = StartMinutes, expected = StartMinutes;
+        private double still;
 
-        public double Factor => expected > 0 ? moved / expected : AskedFactor;
-
-        private double AskedFactor => stillAsked > 0 ? stillAsked / stillExpected : 1;
+        public double Factor => (asked ?? 1) * moved / expected;
 
         public double Share(double rideShare) => Factor * rideShare;
 
@@ -21,29 +21,24 @@ namespace DrivenRides.Core.Ride
         {
             var due = nativeMinutes * rideShare;
             if (!(due > 0) || double.IsInfinity(due) || !(movedMinutes >= 0) || movedMinutes > nativeMinutes * JumpFactor + JumpMinutes) return;
-            stillExpected += due;
-            stillAsked += Math.Max(0, askedMinutes);
+            if (askedMinutes > 0) Asked(askedMinutes / due);
+            var minutes = due * (asked ?? 1);
             if (movedMinutes > 0)
             {
-                Learn(stillExpected, movedMinutes);
-                held = false;
+                Learn(still < HoldMinutes ? still + minutes : minutes, movedMinutes);
+                still = 0;
             }
-            else if (held || stillExpected >= HoldMinutes)
-            {
-                Learn(stillExpected, stillAsked);
-                held = true;
-            }
-            else return;
-            stillExpected = stillAsked = 0;
+            else still += minutes;
+        }
+
+        private void Asked(double factor)
+        {
+            if (asked == null || Math.Abs(factor - lastAsked) <= SameFactor * lastAsked) asked = factor;
+            lastAsked = factor;
         }
 
         private void Learn(double due, double minutes)
         {
-            if (!(expected > 0))
-            {
-                moved = StartMinutes * AskedFactor;
-                expected = StartMinutes;
-            }
             var keep = Math.Exp(-due / MemoryMinutes);
             expected = expected * keep + due;
             moved = moved * keep + minutes;

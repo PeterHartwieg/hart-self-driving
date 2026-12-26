@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using DrivenRides.Core.Drive;
@@ -195,10 +196,99 @@ public sealed class ArrivalTests
         Assert.Equal(3, minutes.Show(3.6));
         Assert.Equal(2, minutes.Show(2.2));
         Assert.Equal(0, minutes.Show(0.4));
-        var clock = new SteadyNumber(5, 4);
-        Assert.Equal(875, clock.Show(873));
-        Assert.Equal(875, clock.Show(871));
-        Assert.Equal(880, clock.Show(879.5));
         Assert.Throws<ArgumentOutOfRangeException>(() => new SteadyNumber(5, 1));
+    }
+
+    private static List<(double Seconds, double Arrival)> Ride(string name, double clockShare)
+    {
+        var file = Path.Combine(TrafficScenarioJson.Folder()!, "..", "arrival-traces", name + ".csv");
+        var rows = File.ReadAllLines(file).Skip(1).Select(line => line.Split(',').Select(cell => double.Parse(cell, CultureInfo.InvariantCulture)).ToArray()).ToList();
+        var estimate = new ArrivalEstimate();
+        var frames = new List<(double, double)>();
+        var seconds = 0.0;
+        for (var k = 0; k + 1 < rows.Count; k++)
+            for (; seconds < rows[k + 1][0]; seconds += Frame)
+            {
+                var part = (seconds - rows[k][0]) / (rows[k + 1][0] - rows[k][0]);
+                estimate.Update(rows, frames.Count == 0 ? 0 : Frame, rows[k][2] + (rows[k + 1][2] - rows[k][2]) * part);
+                frames.Add((seconds, 480 + seconds * clockShare + ArrivalEstimate.GameMinutes(estimate.SecondsLeft, 0, 1, clockShare)));
+            }
+        return frames;
+    }
+
+    private const double Frame = 0.05;
+
+    private static int Flips(IEnumerable<(double Seconds, double Shown)> texts, double within)
+    {
+        var changes = new List<(double Seconds, double Shown)>();
+        foreach (var text in texts) if (changes.Count == 0 || changes[^1].Shown != text.Shown) changes.Add(text);
+        var flips = 0;
+        for (var k = 2; k < changes.Count; k++)
+            if (changes[k].Shown == changes[k - 2].Shown && changes[k].Seconds - changes[k - 1].Seconds <= within) flips++;
+        return flips;
+    }
+
+    [Theory]
+    [InlineData("two-reds-near-the-end", 1)]
+    [InlineData("eleven-waits", 1)]
+    [InlineData("three-late-reds", 1)]
+    [InlineData("two-reds-near-the-end", 1 / 3.0)]
+    [InlineData("eleven-waits", 1 / 3.0)]
+    [InlineData("three-late-reds", 1 / 3.0)]
+    public void ARecordedRideNeverFlicksBackWithinTenSeconds(string name, double clockShare)
+    {
+        var ride = Ride(name, clockShare);
+        var before = new SteadyNumber(5, 3);
+        Assert.True(Flips(ride.Select(f => (f.Seconds, before.Show(f.Arrival))), 10) > 0, "the old rounding no longer flickers on this ride");
+        var arrival = new SteadyArrival();
+        var shown = ride.Select(f => (f.Seconds, Shown: arrival.Show(f.Arrival, clockShare, f.Seconds))).ToList();
+        Assert.Equal(0, Flips(shown, 10));
+        var off = shown.Zip(ride, (text, f) => Math.Abs(text.Shown - f.Arrival)).ToList();
+        output.WriteLine($"{name} at {clockShare:0.00}: off by {off.Average():0.0} on average, {off.Max():0.0} at most");
+        Assert.InRange(off.Average(), 0, 8);
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(8)]
+    [InlineData(20)]
+    public void AnOscillatingEstimateDoesNotFlicker(double swing)
+    {
+        foreach (var period in new[] { 1.0, 3, 6, 10, 16 })
+        {
+            var arrival = new SteadyArrival();
+            var shown = Enumerable.Range(0, 6000).Select(k => k * Frame)
+                .Select(t => (t, arrival.Show(860 + swing * Math.Sin(2 * Math.PI * t / period), 1, t)));
+            Assert.Equal(0, Flips(shown, 10));
+        }
+    }
+
+    [Fact]
+    public void ALongRedMovesTheArrivalLaterAndNeverBack()
+    {
+        var arrival = new SteadyArrival();
+        for (var t = 0.0; t < 20; t += Frame) arrival.Show(900 - t, 1, t);
+        var last = 0.0;
+        for (var t = 20.0; t < 80; t += Frame)
+        {
+            var estimate = 880 + 1.5 * (t - 20);
+            var shown = arrival.Show(estimate, 1, t);
+            Assert.True(shown >= last);
+            if (t > 20 + SteadyArrival.TurnSeconds) Assert.InRange(shown, estimate - 5.1, estimate + 5.1);
+            last = shown;
+        }
+        Assert.InRange(last, 960, 975);
+    }
+
+    [Fact]
+    public void ASliderDragShowsAtOnceEvenBackAndForth()
+    {
+        var arrival = new SteadyArrival();
+        Assert.Equal(550, arrival.Show(550, 0.33, 7));
+        Assert.Equal(775, arrival.Show(775, 1, 7));
+        Assert.Equal(545, arrival.Show(545, 0.31, 7));
+        Assert.Equal(445, arrival.Show(445, 0, 7));
+        Assert.Equal(775, arrival.Show(775, 1, 7));
+        Assert.Equal(775, arrival.Show(771, 1, 9));
     }
 }

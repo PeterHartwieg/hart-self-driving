@@ -15,7 +15,7 @@ namespace DrivenRides
         private double firstEstimate = -1;
         private double skippedMetresLeft;
         private bool arrivalFailed;
-        private double clockShare;
+        private double clockShare, sliderShare;
 
         private const double TestMetresPerSecond = 8;
         private const double LoggedWaitSeconds = 5;
@@ -31,6 +31,7 @@ namespace DrivenRides
         {
             testHoldRed = Mathf.Max(0f, holdRedSeconds);
             testPanelMetres = Math.Max(0, panelKm * 1000);
+            if (nwhDrive != null) nwhDrive.HoldRedSeconds = testHoldRed;
         }
 
         public double PanelMetres => testPanelMetres > 0 ? testPanelMetres : PanelLeftMetres;
@@ -39,6 +40,9 @@ namespace DrivenRides
         public double PanelMinutesLeft => (testPanelMetres > 0 ? testPanelMetres / TestMetresPerSecond : arrival.SecondsLeft) / Math.Max(1f, rideSpeed) / 60.0;
         public double PanelArrivalMinute => NowMinutes() +
             ArrivalEstimate.GameMinutes(arrival.SecondsLeft, skippedMetresLeft, PlayerPrefSettings.GameSpeed, clockShare);
+
+        public double PanelSliderShare => sliderShare;
+        public double PanelSeconds => unpausedSeconds;
 
         public static string ClockText(double minute)
         {
@@ -55,7 +59,8 @@ namespace DrivenRides
                 var along = nwh != null ? nwhDrive!.Along : progress!.AlongMetres;
                 arrival.Update(clear, Time.deltaTime, clear.SecondsLeft(along));
                 skippedMetresLeft = clear.SkippedMetresLeft(along);
-                clockShare = GameClock.Share;
+                sliderShare = GameClock.RideShare();
+                clockShare = GameClock.Share(sliderShare);
                 if (firstEstimate < 0)
                 {
                     firstEstimate = arrival.SecondsLeft;

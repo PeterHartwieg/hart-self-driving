@@ -115,6 +115,81 @@ public sealed class ClockRateTests
         Assert.InRange(clock.Share, 0.33, 0.34);
     }
 
+    [Theory]
+    [InlineData(5, 1)]
+    [InlineData(60, 1)]
+    [InlineData(600, 1)]
+    [InlineData(60, 0.33)]
+    public void AHoldWhileLoadingAtTheFullRateIsForgottenOnceTheCityClockStarts(double loadingSeconds, double slider)
+    {
+        var clock = new Clock { Stopped = true };
+        clock.Run(loadingSeconds);
+        clock.CityFactor = 1 / 3.0;
+        clock.Coordinated = true;
+        clock.Slider = slider;
+        clock.Run(2 * Frame);
+        Assert.InRange(clock.Share, 0.33, 0.34);
+        for (var second = 0; second < 114; second++)
+        {
+            clock.Run(1);
+            Assert.InRange(clock.Share, 0.33, 0.34);
+        }
+        clock.Stopped = false;
+        clock.Run(30);
+        Assert.InRange(clock.Share, 0.33, 0.34);
+    }
+
+    [Fact]
+    public void AClockThatRanFreelyBeforeTheCityClockStartedFollowsItAtOnce()
+    {
+        var clock = new Clock();
+        clock.Run(120);
+        Assert.Equal(1, clock.Share, 9);
+        clock.CityFactor = 1 / 3.0;
+        clock.Coordinated = true;
+        clock.Run(2 * Frame);
+        Assert.InRange(clock.Share, 0.33, 0.34);
+    }
+
+    [Fact]
+    public void ALongHoldDoesNotLowerTheRateButShortStopsDo()
+    {
+        var held = new Clock();
+        held.Run(60);
+        held.Stopped = true;
+        held.Run(30);
+        held.Stopped = false;
+        held.Run(1);
+        Assert.Equal(1, held.Share, 6);
+
+        var halting = new Clock();
+        for (var k = 0; k < 60; k++)
+        {
+            halting.Stopped = k % 4 == 3;
+            halting.Run(1);
+        }
+        Assert.InRange(halting.Share, 0.68, 0.82);
+    }
+
+    [Fact]
+    public void ASingleOddTickDoesNotMoveTheRate()
+    {
+        var clock = new Clock { CityFactor = 1 / 3.0, Coordinated = true };
+        clock.Run(60);
+        clock.Rate.Tick(Frame, 1, Frame * 3, Frame / 3);
+        Assert.InRange(clock.Share, 0.32, 0.34);
+        clock.Run(Frame);
+        Assert.InRange(clock.Share, 0.32, 0.34);
+    }
+
+    [Fact]
+    public void AClockSlowedAfterTheTickHookIsMeasured()
+    {
+        var rate = new ClockRate();
+        for (var k = 0; k < 3000; k++) rate.Tick(Frame, 1, Frame, Frame / 3);
+        Assert.InRange(rate.Factor, 0.33, 0.34);
+    }
+
     [Fact]
     public void AFirstWholeMinuteStepDoesNotSetTheRateAlone()
     {
@@ -138,7 +213,7 @@ public sealed class ClockRateTests
         clock.Run(60);
         clock.CityFactor = 0.5;
         clock.Run(60);
-        Assert.InRange(clock.Share, 0.5, 0.51);
+        Assert.InRange(clock.Share, 0.499, 0.501);
     }
 
     [Fact]

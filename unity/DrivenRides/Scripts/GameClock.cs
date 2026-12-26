@@ -20,7 +20,7 @@ namespace DrivenRides
             }
         }
 
-        public static double Share => rate.Share(RideShare());
+        public static double Share(double rideShare) => rate.Share(rideShare);
 
         public static void Ticking(float askedMinutes)
         {
@@ -41,7 +41,7 @@ namespace DrivenRides
             lastAsked = askedMinutes;
         }
 
-        private static double RideShare()
+        public static double RideShare()
         {
             var minute = 1f;
             Ride.CapTick(ref minute);
