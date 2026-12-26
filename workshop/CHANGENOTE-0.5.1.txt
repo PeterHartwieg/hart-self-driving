@@ -1,0 +1,9 @@
+0.5.1 — smoother braking in vans and other cars with weak brakes
+
+- Fixed: in 0.5.0 the Mersai Di Dash and the UMC Desert could pump their brakes on the way to a stop: brake, let go, give gas, brake again. The driver should now press once and hold the brake until the car has stopped or the way is clear, without a last burst of gas just before the line.
+- Fixed: the driver's idea of how strong a car's brakes are kept dropping in vans, which made the pumping worse. It no longer measures them in first gear, where every car slows down differently.
+- Cars with ordinary or strong brakes should drive as before.
+
+In-game testing of this version is pending: so far it is checked against recorded drives and in simulated stops only. If a car brakes oddly, please report it with the car's name.
+
+Restart the game after updating. No save migration is needed.

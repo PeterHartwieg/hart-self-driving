@@ -14,6 +14,7 @@ namespace DrivenRides.Core.Drive
         public float? GapAhead;
         public float GapSpeed;
         public float? MaxSpeed;
+        public int? Gear;
     }
 
     public struct DriveOutput
@@ -31,6 +32,7 @@ namespace DrivenRides.Core.Drive
         private readonly List<(float From, float To, float Speed)> slow = new List<(float, float, float)>();
         private float along;
         private float integral;
+        private bool stopping;
         public float Integral { get => integral; set => integral = value; }
 
         public const float Decel = TrafficMargins.Decel;
@@ -39,6 +41,9 @@ namespace DrivenRides.Core.Drive
         public const float Lateral = 6f;
         public const float MinCornerMs = 12f / 3.6f;
         public const float LagSeconds = 0.25f;
+        public const float StoppingSlack = 2f;
+        public const float LastMetres = 3f;
+        public const float StandMs = 0.3f;
 
         public PursuitDriver(DriveLine line, float wheelbase, float frontAhead, float topMs, float trackWidth = 0f)
         {
@@ -63,8 +68,9 @@ namespace DrivenRides.Core.Drive
 
         public DriveOutput Step(DriveInput i)
         {
-            Brakes?.Step(i.SpeedMs, i.Dt);
-            var perInput = Brakes?.Working ?? BrakePerInput;
+            Brakes?.Step(i.SpeedMs, i.Dt, i.Gear);
+            var perInput = Brakes?.Working(i.Gear) ?? BrakePerInput;
+            var weakness = Brakes?.Weakness ?? 0f;
             along = line.Line.Project(i.RearX, i.RearZ, along);
             var here = line.Line.At(along);
             float hx = (float)Math.Sin(i.Heading), hz = (float)Math.Cos(i.Heading);
@@ -90,25 +96,32 @@ namespace DrivenRides.Core.Drive
             var desired = PlannedSpeed(along, i.SpeedMs);
             var holding = false;
             var need = 0f;
+            var stopRoom = float.MaxValue;
             if (i.StopAlong is float stop)
             {
                 var room = stop - (along + frontAhead);
                 desired = Math.Min(desired, Approach(0f, room));
-                holding = room < 3f;
+                holding = room < LastMetres;
                 need = Math.Max(need, Need(i.SpeedMs, room));
+                stopRoom = Math.Min(stopRoom, room);
             }
             if (i.YieldAlong is float give)
             {
                 var room = give - (along + frontAhead);
                 desired = Math.Min(desired, Approach(0f, room));
-                holding |= room < 3f;
+                holding |= room < LastMetres;
                 need = Math.Max(need, Need(i.SpeedMs, room));
+                stopRoom = Math.Min(stopRoom, room);
             }
             if (i.GapAhead is float gap)
             {
                 desired = Math.Min(desired, Follow(gap, i.GapSpeed));
                 holding |= gap < StopGap + 3f && i.GapSpeed < LeaderOffMs;
-                if (i.GapSpeed < LeaderOffMs) need = Math.Max(need, Need(i.SpeedMs, gap - StopGap));
+                if (i.GapSpeed < LeaderOffMs)
+                {
+                    need = Math.Max(need, Need(i.SpeedMs, gap - StopGap));
+                    stopRoom = Math.Min(stopRoom, gap - StopGap);
+                }
             }
             if (i.MaxSpeed is float cap) desired = Math.Min(desired, cap);
             if (along + frontAhead >= Length - 1f) desired = 0f;
@@ -117,7 +130,15 @@ namespace DrivenRides.Core.Drive
 
             var o = new DriveOutput { SteerDegrees = steer, Along = along, Lateral = lateral, Desired = desired, Lookahead = ld, Holding = holding };
             Pedals(ref o, i.SpeedMs, desired, i.Dt, BrakePerInput / perInput);
-            if (need > Decel && o.Handbrake < 0.5f) { o.Throttle = 0f; o.Brake = Math.Max(o.Brake, Math.Min(1f, need / perInput)); }
+            var weakStop = stopping && weakness > 0f && stopRoom < LastMetres;
+            stopping = weakStop || o.Handbrake < 0.5f && need > (stopping ? Decel - StoppingSlack * weakness : Decel);
+            if (stopping)
+            {
+                if (weakness > 0f) integral = 0f;
+                if (weakStop && i.SpeedMs <= StandMs) o.Handbrake = 1f;
+                o.Throttle = 0f;
+                o.Brake = o.Handbrake > 0.5f ? 0f : Math.Max(o.Brake, Math.Min(1f, (need - BrakeGauge.Drag * weakness) / perInput));
+            }
             Brakes?.Applied(o.Throttle, o.Brake, o.Handbrake);
             return o;
         }
@@ -136,6 +157,7 @@ namespace DrivenRides.Core.Drive
         public void BackTo(float x, float z)
         {
             along = line.Locate(x, z, Math.Max(0f, along - 12f), 13f).Along;
+            stopping = false;
             Brakes?.Pause();
         }
 
@@ -242,7 +264,7 @@ namespace DrivenRides.Core.Drive
 
         public const float BrakePerInput = BrakeGauge.Nominal;
 
-        private static float Need(float speed, float room) => speed <= 0.3f ? 0f : room <= 0.05f ? HardDecel * 2f : speed * speed / (2f * room);
+        private static float Need(float speed, float room) => speed <= StandMs ? 0f : room <= 0.05f ? HardDecel * 2f : speed * speed / (2f * room);
 
         public static float Approach(float speed, float metres) =>
             metres <= 0f ? speed : (float)Math.Sqrt(speed * speed + 2 * Decel * metres);

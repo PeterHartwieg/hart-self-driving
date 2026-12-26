@@ -2,9 +2,9 @@
 
 A mod for Big Ambitions. Taxi rides, taxi stands, your private driver and your own car drive you through the city instead of fading to black. The car is a real car with the game's own driving physics, the same your car has when you drive it. It finds its way through traffic, stops at red lights, gives way and turns at junctions. You ride along and the camera follows the car. Passenger rides normally leave you beside the car near the destination; Skip and vanilla fallback place you at the destination. In your own car, you stay in the driver's seat.
 
-Version 0.5.0. Built for Big Ambitions 1.0 (game build 3682; Steam build 25482473).
+Version 0.5.1. Built for Big Ambitions 1.0 (game build 3682; Steam build 25482473).
 
-This update makes the driver measure each car's brakes and press the pedal to match; testing in game is still pending. See [CHANGELOG.md](CHANGELOG.md) for the changes and remaining issues.
+This update stops vans and other cars with weak brakes from pumping the brakes, a fault in 0.5.0; testing the fix in game is still pending. See [CHANGELOG.md](CHANGELOG.md) for the changes and remaining issues.
 
 ## What it does
 
@@ -28,7 +28,7 @@ This update makes the driver measure each car's brakes and press the pedal to ma
 
 **Faster corners: partly checked in the isolated Mac rig.** The preferred corner speed rises by about 22%, while tight turns retain a lower speed when the car needs steering room. The sampled ordinary turns took about 12% less time between their entry and exit gates, with slightly more tracking error and no recorded contact. One larger-car run overran a stop line, and traffic-light waits made the complete test routes slower overall; a reliable full-trip speedup and Windows driving feel remain unverified. See the source repository’s `CHECKS.md` for all outcomes and the rig's control-case limitations.
 
-**Braking for each car: pending in game.** Brakes differ a lot between vehicles. The driver measures the car's brakes while it drives and presses harder in one with weak brakes, such as the Mersai Di Dash or the UMC Desert, so it no longer rolls over the stop line or into a bend too fast. Cars with ordinary or strong brakes drive as before. The measurement is checked against recorded drives; the stops themselves are only simulated so far. See the source repository’s `CHECKS.md`.
+**Braking for each car: partly checked, the 0.5.1 fix is pending in game.** Brakes differ a lot between vehicles. The driver measures the car's brakes while it drives and presses harder in one with weak brakes, such as the Mersai Di Dash or the UMC Desert, so it no longer rolls over the stop line or into a bend too fast. Cars with ordinary or strong brakes drive as before. In the Windows rig 0.5.0 stopped the two vans 0.1 to 0.2 m closer to the set stop than 0.4.2 and ran no red, but they pumped their brakes. A first 0.5.1 build stopped the pumping there, but gave a burst of throttle just before the line, and the Desert ran two reds. The current build removes that burst in simulated stops and against the rig's recordings; it has not been driven in game yet. See the source repository’s `CHECKS.md`.
 
 **Route line: checked in the isolated rendered Windows rig for 0.4.2.** A blue line on the road shows the remaining driving route, including its turns and planned obstacle offsets. It shortens as the car advances and changes when the driver accepts a new route. “Show the planned route on the road” is on by default and can be changed during a ride. The line ends at the selected road arrival point near the destination; it hides during boarding, local parking manoeuvres and bridge fades, and on arrival, Skip or cancellation. Very long routes can take a few frames to appear while their road heights are sampled. Its appearance in rain remains unverified.
 
