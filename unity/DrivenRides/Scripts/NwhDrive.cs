@@ -72,6 +72,9 @@ namespace DrivenRides
         public bool Arrived { get; private set; }
         public string EndReason { get; private set; } = "";
         public bool WaitingNow { get; private set; }
+        internal float HoldRedSeconds;
+        private int heldRed = -1;
+        private float heldRedUntil;
         public float Along => driver.Along;
         internal Polyline PlannedLine => line.Line;
         public bool Recording;
@@ -161,6 +164,17 @@ namespace DrivenRides
 
         public float LeftMetres => driver == null ? 0f : Mathf.Max(0f, driver.Length - driver.Along - Car.FrontAhead);
 
+        private DriveTime? clearTime;
+        public DriveTime ClearTime => clearTime ??= driver.ClearTime(DriveTime.Skips(PathPoints(), k => line.AlongOf[k], k => Bridges.Skips(path[k])));
+
+        private List<Vec3> PathPoints()
+        {
+            var all = GleyGraph.Waypoints!;
+            var points = new List<Vec3>(path.Count);
+            foreach (var i in path) points.Add(GleyGraph.ToVec(all[i].position));
+            return points;
+        }
+
         private void Restart(DrivePlan plan)
         {
             gley.LeaveAll();
@@ -188,10 +202,8 @@ namespace DrivenRides
             this.arcs.Clear();
             slowStretches.Clear();
             this.arcs.AddRange(arcs);
-            var all = GleyGraph.Waypoints!;
-            var points = new List<Vec3>(path.Count);
-            foreach (var i in path) points.Add(GleyGraph.ToVec(all[i].position));
-            line = DriveLine.Build(points, arcs, Fillets).Shifted(Shifts);
+            clearTime = null;
+            line = DriveLine.Build(PathPoints(), arcs, Fillets).Shifted(Shifts);
             driver = new PursuitDriver(line, car.Wheelbase, car.FrontAhead, topMs, TrackWidth) { Brakes = brakes };
             brakes.Pause();
             foreach (var (position, kmh) in slow)
@@ -361,6 +373,8 @@ namespace DrivenRides
             if (o.Throttle > 0.05f && transmission.Gear <= 0) transmission.ShiftInto(1);
             WaitingNow = o.Holding && speed < 0.5f;
 
+            HoldRedStep(front);
+
             if (Recording) TraceStep(o, speed, steerInput, transmission.Gear, gap);
 
             Tally(speed, o.Along + Car.Wheelbase);
@@ -405,6 +419,22 @@ namespace DrivenRides
             return all.ToString();
         }
 
+        private void HoldRedStep(float front)
+        {
+            if (heldRed >= 0)
+            {
+                if (Time.time < heldRedUntil) return;
+                heldRed = -1;
+                Log.Trace("NWH drive: test hold over, the light decides again.");
+                return;
+            }
+            if (HoldRedSeconds <= 0f || !WaitingNow || !decision.StopIsRed || !(decision.StopAlong - front < 5f)) return;
+            heldRed = path[decision.StopPosition];
+            heldRedUntil = Time.time + HoldRedSeconds;
+            Log.Trace($"NWH drive: test hold, red at waypoint {heldRed} kept for {HoldRedSeconds:0} s.");
+            HoldRedSeconds = 0f;
+        }
+
         private void Marks(float front)
         {
             marks.Clear();
@@ -421,7 +451,7 @@ namespace DrivenRides
                 var (junction, road) = gley.JunctionOf(path[k]);
                 var m = new PathMark
                 {
-                    Position = k, Waypoint = path[k], Along = along, Stop = w.stop && Options.TrafficLights, GiveWay = w.giveWay, Enter = w.enter, Exit = w.exit,
+                    Position = k, Waypoint = path[k], Along = along, Stop = (w.stop || path[k] == heldRed) && Options.TrafficLights, GiveWay = w.giveWay, Enter = w.enter, Exit = w.exit,
                     Junction = junction, Road = road,
                 };
                 if (traffic.Rules.ShouldAsk(m, front)) m.Free = GleyTraffic.CanChange(path[k]);

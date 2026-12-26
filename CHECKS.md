@@ -1,3 +1,83 @@
+## Arrival time on the ride panel, 24 December 2026
+
+**In-game acceptance pending for the clock-rate rework.** The header's right side shows the minutes left ("3 min",
+"Under 1 min") and a new row above the clock shows "Arrive about 14:35".
+
+Windows rig run `md8-rig-hsd12` on the build before the rework: checks 1, 2, 3, 6 and 7 passed with the mod alone.
+With the full modpack checks 1 and 2 failed: Persistent City runs the clock at a third of the game's rate and
+overrides the slider unless it is at 0%, but the estimate used the slider. Checks 4 and 5 were incomplete in both.
+
+Windows rig run `md12-hsd12-rerig-pc` on the rework (25 December 2026): checks 1, 3, 6 and 7 passed in both passes, and
+the layout in 4. Failed: check 2 (0.4 km misses in both passes, and 43 to 93 % instead of 33 % right after a load) and
+the flicker in 4. The hold command in 5 never worked for a taxi. The three paragraphs below are the answer; they are
+checked by Core tests and by replaying that run's rides, not yet in the game.
+
+**Clock rate.** The mod takes the minutes each game tick asks for, as a share of the game's own rate, and corrects them
+by how far the clock really moved, also between rides. It asks its own tick hook what the current slider lets through.
+A changed tick counts from the second tick on. A clock that stands still for more than 1.2 of the minutes asked for is
+held, and a hold teaches nothing. Before, the hold while a save loads, when ticks still ask for the full rate, was
+learned as 100 % and took a whole ride to wear off. It reads nothing from other mods. Each ride logs
+`Arrival clock at departure:` and `at the end:`.
+
+**Steady arrival time.** The text still moves in 5-minute steps, now once the estimate is more than 5 minutes away
+(was 3), and it turns back no sooner than 12 seconds after its last change. A change in the same direction shows at
+once, so a red light keeps moving it later. A slider change starts it afresh.
+
+**One ride at 0.4 km.** The estimate there is not biased: over 22 rides of that run at 1x, replayed, it gave 71 s for the
+last stretch and the rides took 69 s. The time itself varies by 27 s (standard deviation), almost all of it from reds
+still to come (none to four, about 20 s each); the misses follow them with a correlation of -0.88. Counting reds
+separately moved the root-mean-square miss from 29 to 28 s, and a fit made in hindsight still misses by 24.5 s, so the estimate is
+unchanged. A single ride can therefore miss check 2 on reds after the sample point. Report the `Arrival wait: stood`
+lines after 0.4 km with each miss. In the first ride after a cold load the clock may stand still to the end; the
+arrival time then counts minutes that never pass.
+
+**Traffic pace.** The full-modpack overestimate in check 1 is not the clock: `estimatedSeconds` and `drivenSeconds` are
+both physics seconds. The rides were faster for their route than with the mod alone. A thinner city (Persistent City
+caps it at 24 vehicles) is the likely reason, not a proven one. `TypicalPace` went from 2 to 1.9, which recalculates
+the 17 measured rides to a median of -5 % alone, +9 % with the modpack and 0 % together. Red lights move a single ride
+by 20 % or more.
+
+Run every check in both passes, the mod alone and the full modpack. Start the game with the test flag; `Panel:` lines
+in `Player.log` then record every change of the texts with the game clock.
+
+1. **Accuracy.** At least five `ride kind=taxi min=800 max=1500` runs and two `kind=own` runs at 1x. Pass: the median of
+   `estimatedSeconds / drivenSeconds` over all of a pass's completed rides is within 0.85 to 1.15, with one
+   `Arrival estimate:` line per ride. Report single rides outside it, but don't fail on them. If both passes are off in
+   the same direction, change `ArrivalEstimate.TypicalPace`.
+2. **Clock.** One ride of at least 800 m each at 33% and 100%. Compare the `Panel:` arrival time halfway and with about
+   0.4 km to go with the clock on arrival. Pass at 0.4 km: within 10 game minutes, or 20 with the
+   mod alone at 100%, where one red light costs that much. `clockShare` in the results must be
+   about 0.33 and 1 with the mod alone, and 0.333 at both settings with Persistent City. Pause and drag the slider: with
+   the mod alone the arrival time moves at once; with Persistent City it moves only to and from 0%. At 0% it
+   stays within 5 minutes of the clock. Do one 100% ride right after loading the save, while Persistent City still
+   holds the clock; `Arrival clock at departure:` should already say about 33%.
+3. **Speed.** 2x and 3x cut the minutes left at once and leave the arrival time about where it was.
+4. **Look.** No drive on this map shows more than 10 km: the longest shortest route found in the 29,010-waypoint lane
+   graph with Real Life Overhaul is 9,994 m, before the U-turns and lane changes that shorten it. So:
+   - Send `ride kind=taxi min=800 max=1500 seed=61 speed=1 panelkm=12.3`. The header must read "12.3 km to go" and
+     "26 min". Capture it at 960 x 540 and at the normal resolution, once with the 12-hour and once with the 24-hour
+     clock. Repeat with `panelkm=88.8` ("185 min") as the wide case.
+   - Pass: the texts don't touch in the picture and `header gap` in the `Panel:` line is above 10. The extra row covers
+     no other HUD part.
+   - Flicker: take the `Panel:` lines of one normal 1x ride without `panelkm`. Pass: neither text goes A, B, A within
+     10 seconds while the car drives.
+5. **Interruptions.**
+   - Long red: send `ride kind=taxi min=800 max=1500 seed=23 speed=1 holdred=60` with the slider at 100%. Wait for
+     `test hold, red at waypoint` in the log; the car already stands then. Capture the panel at once and after 20, 40 and
+     55 seconds, before `test hold over`. Pass: the captures show the car in one place, the minutes and the arrival time
+     never fall and are higher at the end, and `longestWait` has `seconds` of at least 55, `movedMetres` under 1 and
+     `leftAfter` above `leftBefore`. If the ride ends without the hold line, the car met no red as the first in its
+     lane: use seeds 61, 68, 75 and so on. Needs `ridemode nwh` or the "Real car physics" option on.
+   - Pause: pause during the same hold for 10 seconds. The texts must not change.
+   - Reroute: after `driving on along a new path` the next `Panel:` line fits the new distance. This depends on
+     traffic; search the logs of all rides in the pass, and say so if no ride rerouted.
+   - Parking: `ride kind=own parkseed=N parking=parallel autopark=every min=500 max=800`, with N from 1 up until one
+     departs and parks. The `Panel:` lines for "Pulling out" and "Parking" must have empty minutes and arrival texts.
+   - The next ride starts with its own estimate.
+6. **Bridge.** A ride to the Hamptons (`address=ba:street_legacyavenue#8`): the arrival time before the skip includes the
+   skip's time charge, which is the same at any clock rate.
+7. **Fallback rides.** With "Real car physics" off, the same two texts appear and behave the same.
+
 ## Braking measured for each car, 25 December 2026
 
 **In-game acceptance pending: no rig run yet.** A `rig_test` session must run the checks below and add its before/after

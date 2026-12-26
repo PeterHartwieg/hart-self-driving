@@ -144,10 +144,15 @@ namespace DrivenRides
             catch { return true; }
         }
 
+        private static bool clockUnread;
+
         private static void TickPrefix(ref float deltaTimeWithMultiplier)
         {
             try { Ride.CapTick(ref deltaTimeWithMultiplier); }
             catch (Exception ex) { Log.Error("Tick cap: " + ex.Message); }
+            if (clockUnread) return;
+            try { GameClock.Ticking(deltaTimeWithMultiplier); }
+            catch (Exception ex) { clockUnread = true; Log.Error("Clock rate, no longer measured: " + ex); }
         }
 
         private static void SavePositionPostfix()

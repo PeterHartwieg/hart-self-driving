@@ -34,6 +34,8 @@ This update makes the driver measure each car's brakes and press the pedal to ma
 
 **The ride panel.** While the car drives, a small card under the objectives shows the distance left, buttons for 1x, 2x and 3x, a slider for the clock and a **Skip** button. 2x and 3x run the world faster. The car drives the same way, it just gets there sooner. Skip ends the ride the base game's way: a fade, the time for the rest of the way, and you are at the door.
 
+**Arrival time: pending in game.** The panel also shows about how many minutes are left and the game time you arrive at. The minutes follow the speed buttons and the arrival time follows the clock slider, so you can see what a slower clock saves you. If another mod slows the game clock, the arrival time uses the slower clock. Persistent City sets its own clock speed during a ride, so with it only 0% on the slider makes a difference. The estimate starts from the planned route's speeds and an assumed traffic delay, then adjusts to how the ride is going. Long red lights move it. Parking at the end is not counted. Without traffic it matches simulated drives to within 10 %; its accuracy in traffic and its look on the panel are unverified.
+
 **The clock.** During a ride the clock runs at a third of its speed by default. A drive takes longer than the base game's instant ride, so the clock is slowed to keep rides from eating your day. The slider on the panel and the options set anything from a stopped clock to normal speed.
 
 **When a ride can't be driven.** If the mod finds no route the car can drive, or the car gets stuck for good, the ride ends the base game's way: a fade and you are at the door. You get a notice when a ride falls back this way from the start.

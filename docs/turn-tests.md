@@ -78,7 +78,13 @@ player's car with `autopark=off|cars|every`. `kerb=M` places it M metres right o
 road driving begins) and `radioAfter`: mute/playback state, station/clip, controls, headset and radio ownership.
 The background rig mutes its audio listener, so these observations do not establish speaker-level audibility.
 Own-car results also record `keysBack`, `inCar`, `driveLeft`, `manoeuvreLeft`
-`parkingReservationsLeft` (must be zero) and `parkingState`. The contact/red/stall tally covers the road drive; manoeuvre outcomes are in the game log.
+`parkingReservationsLeft` (must be zero) and `parkingState`. Every driven ride also records `estimatedSeconds` (the arrival
+estimate at departure) and `drivenSeconds`, both in game-physics seconds, plus `clockPercent` (the slider), `clockShare`
+(the measured clock rate as a share of the game's own, 0.333 under Persistent City), `minutesPerSecond` (the game's own
+rate) and `longestWait` (the longest standstill of 5 s or more: seconds, metres moved, estimate and arrival time before and
+after). `holdred=N` keeps the first red the car stops at red for N seconds, for this car only and with car physics
+only. `panelkm=K` makes the panel show K km and the minutes for that distance at 8 m/s, to check the layout; the route,
+arrival time and results stay real. The contact/red/stall tally covers the road drive; manoeuvre outcomes are in the game log.
 
 ## Seeded legal-parking departures
 
