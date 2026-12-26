@@ -14,7 +14,7 @@ Design canvas with every card: https://claude.ai/artifact/98zz4yeE3u5CBE9L5oJhvK
 
 **Target build:** `3682`, verified from the Windows game’s `Player.log` on 22 October 2026. Use this internal game build in the Mod Creator; `25482473` is the separate Steam build ID.
 
-**Version:** `0.5.0`. Prepared package: `build/package/DrivenRides/`; archive: `build/package/DrivenRides-0.5.0.zip`. Update the existing Workshop item above. Publication is a separate step.
+**Version:** `0.5.1`. Prepared package: `build/package/DrivenRides/`; archive: `build/package/DrivenRides-0.5.1.zip`. Update the existing Workshop item above. Publication is a separate step.
 
 **PC installation:** 0.4.1 installed in the normal game's `ModsLocal/DrivenRides` on 22 October 2026 at 18:40 CEST, with all nine files verified against the release manifest. The previous 0.4.0 package with passenger radio is backed up in `DrivenRidesPackageBackups/DrivenRides-20261022-184033`. The normal game was closed and was not launched. Shortcut gameplay was checked in the isolated Mac rig; Windows-specific behavior, rendered UI appearance and listening through speakers remain manual checks.
 
@@ -70,9 +70,23 @@ The mod is free and stays free. If you'd like to say thanks, you can [url=https:
 Made for the HART. Group series. The full README ships with the mod. MIT licence for the code; the HART name and artwork are not included in that licence.
 ```
 
-**Change log** (0.5.0 update):
+**Change log** (0.5.1 update):
 
-The same text is in `workshop/CHANGENOTE-0.5.0.txt`, for the Steam change note.
+The same text is in `workshop/CHANGENOTE-0.5.1.txt`, for the Steam change note.
+
+```
+0.5.1 — smoother braking in vans and other cars with weak brakes
+
+- Fixed: in 0.5.0 the Mersai Di Dash and the UMC Desert could pump their brakes on the way to a stop: brake, let go, give gas, brake again. The driver should now press once and hold the brake until the car has stopped or the way is clear.
+- Fixed: the driver's idea of how strong a car's brakes are kept dropping in vans, which made the pumping worse. It no longer measures them in first gear, where every car slows down differently.
+- Cars with ordinary or strong brakes should drive as before.
+
+Not yet tested in game: this fix is checked against recorded drives and in simulated stops only, and in-game testing is pending. If a car brakes oddly, please report it with the car's name.
+
+Restart the game after updating. No save migration is needed.
+```
+
+**Previous change log** (0.5.0):
 
 ```
 0.5.0 — braking measured for each car

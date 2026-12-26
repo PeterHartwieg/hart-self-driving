@@ -25,16 +25,17 @@ public sealed class BrakeGaugeTests
     private static readonly Pedals WeakestCar = new(5f, 0.4f, 0.18f);
 
     [Theory]
-    [InlineData("mersaididash", 7f, 10f)]
-    [InlineData("umcdesert", 8f, 11f)]
-    [InlineData("honzamimic", 10f, 14f)]
-    [InlineData("limo", 12f, 20f)]
-    public void ReadsTheBrakesOfARecordedCar(string car, float least, float most)
+    [InlineData("mersaididash", 7f, 10f, 6.2f)]
+    [InlineData("umcdesert", 8f, 11f, 6.2f)]
+    [InlineData("honzamimic", 10f, 14f, 6.3f)]
+    [InlineData("limo", 12f, 20f, 6.3f)]
+    public void ReadsTheBrakesOfARecordedCar(string car, float least, float most, float firstDownshift)
     {
         var file = Directory.GetFiles(Path.Combine(TrafficScenarioJson.Folder()!, "..", "brake-traces"), car + "-*.csv").Single();
         var gauge = new BrakeGauge();
         foreach (var row in File.ReadLines(file).Skip(1).Select(l => l.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray()))
         {
+            if (row[0] >= firstDownshift) break;
             gauge.Step(row[1], Dt);
             gauge.Applied(row[2], row[3], row[4]);
         }

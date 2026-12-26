@@ -1,7 +1,39 @@
+## Brake pumping fix for 0.5.1, 26 December 2026
+
+**In-game acceptance pending: no rig run on this build yet.** A `rig_test` session must run the checks below and add its
+before/after proof to the PR before this is merged or uploaded.
+
+The rig follow-up of 0.5.0 (`20261225-212042-md12-sd050`, PR #15) failed. The Dash pressed the brake again within 1.5 s of
+letting go 18.5 to 27.7 times a minute, against 3.7 to 3.9 on 0.4.2, and its `brakePerInput` sank to 5.1 to 5.8. The Vord
+read 10.4 to 11.7 in real rides. Causes, from the code and the 0.02 s traces of that run:
+
+- **Pumping:** the driver braked only while the needed deceleration was above 3 m/s². That is the same point at which the
+  planned speed equals the car's speed, so a van that braked as asked got half throttle at once, then the brake again.
+- **Sinking value:** not the pedal, but first gear. The Dash gives 7.6 to 8.0 per unit in third gear at any pedal and 4.8
+  in first. The gauge learned from the crawl before each stop, and moved down 17 times faster than up.
+
+What was checked without the game:
+
+- **Rig traces replayed through the new gauge** (all turn and route traces of that run, both versions): Dash 7.3 to 10.2,
+  Desert 7.9 to 8.9, Vord and limo never below 12. On the 0.4.2 traces, which do not pump, every Dash run measures its brakes.
+  The own-car trips have no full-rate trace, so the Vord's real rides are not covered.
+- **Simulated Dash and Desert** with gears and downshift jolts (`tests/BrakePumpingTests.cs`): up to 8 re-presses in one
+  stop with the 0.5.0 code, none now, and the front stops within 0.03 m of the set stop. Following stop-and-go
+  traffic for 5 minutes: 13 re-presses with the 0.5.0 code, none now.
+- **Build:** the official SDK build passes on Windows (Unity 2022.3.62f2, Win64), 26 December 2026.
+
+Rig checks, each on 0.4.2, 0.5.0 and this build where a baseline does not exist yet:
+
+1. The four checks of the section below, with the same pass rules. Watch `brakesLearned` in the full mod set.
+2. Re-presses within 1.5 s, on the same own-car and recorded routes in the Dash: no more than on 0.4.2. The Desert on
+   `turn-5188-11975` at 1x and 3x: the same.
+3. Stop line at `turn-5188-11975`: no red run, and the Dash and Desert no further past the set stop than on 0.5.0
+   (-0.07 to +0.13 m).
+4. Own-car, taxi and stand rides in the Vord: `brakePerInput` stays at 12 or above.
+
 ## Braking measured for each car, 25 December 2026
 
-**In-game acceptance pending: no rig run yet.** A `rig_test` session must run the checks below and add its before/after
-proof to the PR before this is merged or uploaded.
+**Failed in game on 0.5.0:** checks 1 and 3 below, see the section above.
 
 - **Build:** the official SDK build passes on Windows (Unity 2022.3.62f2, Win64), 25 December 2026.
 - **Drive failure check** (`tools/check-drive.sh`, in the Unity editor on the packaged DLL): failed on `c94d108` with a

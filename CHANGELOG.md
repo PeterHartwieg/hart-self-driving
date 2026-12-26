@@ -1,5 +1,15 @@
 # HART. Self Driving changelog
 
+## 0.5.1 — 26 December 2026
+
+- Vans and other cars with weak brakes should slow down smoothly again. In 0.5.0 the Mersai Di Dash and the UMC Desert
+  could pump their brakes on the way to a stop: brake, let go, give gas, brake again. The driver now presses once and
+  holds the brake until the car has stopped or the way is clear.
+- The driver's idea of how strong a car's brakes are no longer keeps dropping. It is not measured in first gear any
+  more, where every car slows down differently.
+- Cars with ordinary or strong brakes should drive as before.
+- **Pending in game:** so far this is checked only against recorded drives and in simulated stops.
+
 ## 0.5.0 — 25 December 2026
 
 - Cars with weak brakes should stop at the line and slow down for bends in time. The driver now measures how hard the car

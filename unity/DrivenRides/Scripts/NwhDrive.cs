@@ -350,6 +350,7 @@ namespace DrivenRides
             {
                 RearX = rear.x, RearZ = rear.z, Heading = heading, SpeedMs = speed, Dt = Time.fixedDeltaTime, WheelDegrees = vehicle.steering.angle,
                 StopAlong = stopAlong, GapAhead = gap, GapSpeed = gapSpeed, YieldAlong = decision.YieldAlong, MaxSpeed = decision.MaxSpeed,
+                Gear = transmission.forwardGearCount == 1 ? (int?)null : transmission.Gear,
             };
             var o = driver.Step(lastInput);
             var lockNow = Mathf.Max(1f, Car.LockAt(speed));

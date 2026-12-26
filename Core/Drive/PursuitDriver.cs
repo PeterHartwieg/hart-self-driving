@@ -14,6 +14,7 @@ namespace DrivenRides.Core.Drive
         public float? GapAhead;
         public float GapSpeed;
         public float? MaxSpeed;
+        public int? Gear;
     }
 
     public struct DriveOutput
@@ -31,6 +32,7 @@ namespace DrivenRides.Core.Drive
         private readonly List<(float From, float To, float Speed)> slow = new List<(float, float, float)>();
         private float along;
         private float integral;
+        private bool stopping;
         public float Integral { get => integral; set => integral = value; }
 
         public const float Decel = TrafficMargins.Decel;
@@ -39,6 +41,7 @@ namespace DrivenRides.Core.Drive
         public const float Lateral = 6f;
         public const float MinCornerMs = 12f / 3.6f;
         public const float LagSeconds = 0.25f;
+        public const float StoppingSlack = 2f;
 
         public PursuitDriver(DriveLine line, float wheelbase, float frontAhead, float topMs, float trackWidth = 0f)
         {
@@ -63,8 +66,9 @@ namespace DrivenRides.Core.Drive
 
         public DriveOutput Step(DriveInput i)
         {
-            Brakes?.Step(i.SpeedMs, i.Dt);
-            var perInput = Brakes?.Working ?? BrakePerInput;
+            Brakes?.Step(i.SpeedMs, i.Dt, i.Gear);
+            var perInput = Brakes?.Working(i.Gear) ?? BrakePerInput;
+            var weakness = Brakes?.Weakness ?? 0f;
             along = line.Line.Project(i.RearX, i.RearZ, along);
             var here = line.Line.At(along);
             float hx = (float)Math.Sin(i.Heading), hz = (float)Math.Cos(i.Heading);
@@ -117,7 +121,8 @@ namespace DrivenRides.Core.Drive
 
             var o = new DriveOutput { SteerDegrees = steer, Along = along, Lateral = lateral, Desired = desired, Lookahead = ld, Holding = holding };
             Pedals(ref o, i.SpeedMs, desired, i.Dt, BrakePerInput / perInput);
-            if (need > Decel && o.Handbrake < 0.5f) { o.Throttle = 0f; o.Brake = Math.Max(o.Brake, Math.Min(1f, need / perInput)); }
+            stopping = o.Handbrake < 0.5f && need > (stopping ? Decel - StoppingSlack * weakness : Decel);
+            if (stopping) { o.Throttle = 0f; o.Brake = Math.Max(o.Brake, Math.Min(1f, (need - BrakeGauge.Drag * weakness) / perInput)); }
             Brakes?.Applied(o.Throttle, o.Brake, o.Handbrake);
             return o;
         }
@@ -136,6 +141,7 @@ namespace DrivenRides.Core.Drive
         public void BackTo(float x, float z)
         {
             along = line.Locate(x, z, Math.Max(0f, along - 12f), 13f).Along;
+            stopping = false;
             Brakes?.Pause();
         }
 
